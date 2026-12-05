@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>المستشفى الذكي – مهمة المستكشفة الصحية الصغيرة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful science game for 9-year-old girls; short Arabic lines, encouraging.
+   IDEA: a 15-minute mission inside a toy-like low-poly hospital, seven stages like a game map.
+   PICTURE: live 3D hospital behind every stage; phone, file, cards, boxes and vault drawn as objects.
+   COLOUR and TYPE: sky blue + white + mint, purple and gold accents; Cairo throughout.
+   LAYOUT: journey stepper on top, stage card centred, room card at the side (bottom sheet on phones). */
+:root{--sky:#2f9fe0;--sky2:#e2f3fc;--mint:#2fb98f;--mint2:#dcf6ec;--pur:#7655d0;--pur2:#efe9fc;--gold:#f2b33d;--gold2:#fff4d9;--ink:#15314c;--mut:#4a6480;--line:#d5e6f1;color-scheme:light}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfeefc;color:var(--ink);font:16px/1.6 Cairo,Tahoma,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--pur);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.btn{min-height:48px;padding:8px 22px;border-radius:16px;font-weight:700;font-size:17px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.b-main{background:var(--sky);color:#fff;box-shadow:0 4px 0 #1f7cb4}
+.b-mint{background:var(--mint);color:#fff;box-shadow:0 4px 0 #1f8c6a}
+.b-gold{background:var(--gold);color:#3b2a00;box-shadow:0 4px 0 #c68b1c}
+.b-pur{background:var(--pur);color:#fff;box-shadow:0 4px 0 #573aa8}
+.b-soft{background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--line) inset}
+.btn[disabled]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.wait{font-size:14px;color:var(--mut);text-align:center}
+.lbl{font-size:13px;font-weight:700;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{html,body{overflow:visible;height:auto;background:#fff}body>*:not(#print){display:none!important}#print{display:block!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0;background:linear-gradient(#bfe8fb,#e9f8ff 60%,#c9f0dd)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#bg2d{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center}
+.no3d #bg2d{display:flex}
+#bg2d svg{width:min(900px,96vw);height:auto;margin-bottom:6vh}
+#fade{position:fixed;inset:0;background:#e9f8ff;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+#fade.on{opacity:1}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;height:100%}
+#tip{position:fixed;z-index:40;pointer-events:none;background:var(--ink);color:#fff;font-size:14px;font-weight:600;padding:4px 12px;border-radius:10px;white-space:nowrap}
+#loading{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#e9f8ff;font-weight:700;color:var(--mut)}
+#print{display:none}
+</style>
+<div id="stage"><div id="bg2d" aria-hidden="true"><svg viewBox="0 0 900 380"><ellipse cx="450" cy="360" rx="440" ry="30" fill="#9fe0b8"/><rect x="230" y="110" width="440" height="240" rx="18" fill="#fff"/><rect x="220" y="96" width="460" height="34" rx="10" fill="#2f9fe0"/><rect x="90" y="190" width="150" height="160" rx="14" fill="#e3f8f1"/><rect x="660" y="190" width="150" height="160" rx="14" fill="#e3f8f1"/><g fill="#9ad8f5"><rect x="260" y="160" width="56" height="44" rx="8"/><rect x="342" y="160" width="56" height="44" rx="8"/><rect x="502" y="160" width="56" height="44" rx="8"/><rect x="584" y="160" width="56" height="44" rx="8"/><rect x="260" y="232" width="56" height="44" rx="8"/><rect x="584" y="232" width="56" height="44" rx="8"/></g><rect x="400" y="250" width="100" height="100" rx="10" fill="#9ad8f5"/><rect x="438" y="142" width="24" height="70" rx="5" fill="#2fb98f"/><rect x="415" y="165" width="70" height="24" rx="5" fill="#2fb98f"/></svg></div></div>
+<canvas id="fx"></canvas>
+<div id="fade"></div>
+<div id="tip" hidden></div>
+<div id="loading">جارٍ تجهيز المستشفى…</div>
+
+<style>
+#home{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:max(18px,env(safe-area-inset-bottom));overflow:auto}
+.hm{width:min(720px,100%);background:rgba(255,255,255,.95);border-radius:28px;padding:clamp(18px,4vw,32px);text-align:center;box-shadow:0 20px 60px rgba(21,49,76,.18)}
+.hm h1{font-size:clamp(34px,6.4vw,52px);line-height:1.1;font-weight:800;text-wrap:balance}
+.hm .sub{font-size:clamp(17px,2.6vw,21px);font-weight:700;color:var(--pur);margin-top:6px}
+.hm .en{font-size:14px;color:var(--mut);font-weight:600;margin-top:4px}
+.jmap{list-style:none;margin:18px 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;position:relative}
+.jmap::before{content:"";position:absolute;top:21px;inset-inline:7%;height:4px;background:var(--line);border-radius:4px}
+.jmap li{position:relative;display:grid;justify-items:center;gap:4px;font-size:12.5px;font-weight:700;line-height:1.35;color:var(--mut)}
+.jmap b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 3px var(--line) inset;font-size:18px;color:var(--ink)}
+.jmap li.done b{background:var(--mint);color:#fff;box-shadow:none}
+.jmap li.cur b{background:var(--sky);color:#fff;box-shadow:0 0 0 5px var(--sky2)}
+.hrow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.hm .note{margin-top:12px;font-size:14px;color:var(--mut)}
+@media(max-width:600px){.jmap{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:12px}.jmap::before{display:none}}
+</style>
+<section id="home" aria-label="الصفحة الرئيسية">
+ <div class="hm">
+  <h1>المستشفى الذكي</h1>
+  <div class="sub">«رحلة علمية مليئة بالاكتشاف والتحديات»</div>
+  <div class="en">مهمة المستكشفة الصحية الصغيرة · Smart Hospital 3D · العلوم · الصف الرابع · العقاقير كأدوية</div>
+  <ol class="jmap" id="jmap" aria-label="خريطة تقدم الرحلة"></ol>
+  <div class="hrow">
+   <button class="btn b-main" data-act="student" id="stBtn">دخول الطالبة</button>
+   <button class="btn b-pur" data-act="teacher">لوحة المعلمة</button>
+   <button class="btn b-soft" data-act="newtrip" id="newBtn" hidden>رحلة جديدة</button>
+  </div>
+  <p class="note">لا يحتاج الدخول إلى تسجيل أو أي بيانات شخصية. الأصوات اختيارية.</p>
+ </div>
+</section>
+
+<style>
+#hud{position:fixed;top:0;inset-inline:0;z-index:25;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-start;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+#hud>*{pointer-events:auto}
+.prog{background:rgba(255,255,255,.96);border-radius:18px;padding:6px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 20px rgba(21,49,76,.12);flex-wrap:wrap}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:4px;align-items:center}
+.steps li{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:var(--sky2);color:var(--mut)}
+.steps li.done{background:var(--mint);color:#fff}
+.steps li.cur{background:var(--sky);color:#fff;width:32px;height:32px}
+.stname{font-weight:800;font-size:15px;white-space:nowrap}
+.stars{display:flex;gap:1px}
+.stars svg{width:24px;height:24px}
+.tchip{background:var(--ink);color:#fff;border-radius:10px;padding:2px 10px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tchip.over{background:#b65a12}
+.tools{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.ib{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.96);display:grid;place-items:center;box-shadow:0 6px 20px rgba(21,49,76,.12)}
+.ib svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{background:var(--pur2)}
+.ib[aria-pressed=true] svg{stroke:var(--pur)}
+body:not(.in-hosp) .hosp-only{display:none}
+@media(max-width:600px){.stname{display:none}.prog{flex:1 1 100%;justify-content:space-between;gap:8px}.steps li{width:22px;height:22px;font-size:11px}.steps li.cur{width:28px;height:28px}.stars svg{width:20px;height:20px}.tools{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:4px;justify-content:flex-start}.ib{flex:none;width:44px;height:44px}}
+</style>
+<header id="hud" hidden>
+ <div class="prog" role="status" aria-live="polite">
+  <ol class="steps" id="steps" aria-label="مراحل الرحلة"></ol>
+  <span class="stname" id="stname"></span>
+  <div class="stars" id="stars" aria-label="النجوم العلمية"></div>
+  <span class="tchip" id="tchip" hidden></span>
+ </div>
+ <div class="tools">
+  <button class="ib hosp-only" data-act="map" title="الخريطة المصغرة" aria-label="الخريطة المصغرة"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></button>
+  <button class="ib hosp-only" data-act="lobby" title="العودة إلى الاستقبال" aria-label="العودة إلى الاستقبال"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
+  <button class="ib hosp-only" data-act="cam" title="إعادة ضبط الكاميرا" aria-label="إعادة ضبط الكاميرا"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
+  <button class="ib hosp-only" data-act="mode" id="modeBtn" title="الحركة الحرة" aria-label="الحركة الحرة" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/><path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
+  <button class="ib" data-act="sound" id="sndBtn" title="الصوت" aria-label="الصوت" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w1" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+  <button class="ib" data-act="fs" title="ملء الشاشة" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="ib" data-act="teacher" title="لوحة المعلمة" aria-label="لوحة المعلمة"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg></button>
+ </div>
+</header>
+
+<style>
+#say{position:fixed;z-index:22;inset-inline:0;bottom:max(14px,env(safe-area-inset-bottom));margin:auto;width:min(620px,calc(100% - 24px));background:#fff;border-radius:22px;padding:14px 16px;display:flex;gap:14px;align-items:flex-start;box-shadow:0 14px 40px rgba(21,49,76,.2);animation:pop .3s ease-out}
+@keyframes pop{from{transform:translateY(14px);opacity:0}}
+.av{flex:none;width:56px;height:56px;border-radius:50%;background:var(--sky2);display:grid;place-items:center;overflow:hidden}
+.av svg{width:52px;height:52px}
+#say .tx{flex:1}
+#say b{color:var(--sky);font-size:15px}
+#say p{font-size:17px}
+#say .row{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+#hint{position:fixed;z-index:14;inset-inline:0;margin:auto;top:84px;width:max-content;max-width:calc(100% - 24px);background:var(--ink);color:#fff;border-radius:14px;padding:6px 16px;font-weight:600;font-size:15px;text-align:center}
+#insp{position:fixed;z-index:21;bottom:max(16px,env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:max-content;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:rgba(255,255,255,.96);padding:8px;border-radius:18px;box-shadow:0 10px 30px rgba(21,49,76,.18)}
+#insp .btn{min-height:44px;padding:6px 14px;font-size:15px}
+#dpad{position:fixed;z-index:16;bottom:max(16px,env(safe-area-inset-bottom));inset-inline-end:16px;display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:4px}
+#dpad button{background:rgba(255,255,255,.95);border-radius:14px;font-size:22px;font-weight:800;box-shadow:0 6px 16px rgba(21,49,76,.15);touch-action:none;user-select:none;-webkit-user-select:none}
+#dpad .go{background:var(--mint);color:#fff;font-size:14px}
+</style>
+<div id="say" hidden role="dialog" aria-live="polite"><div class="av" id="sayAv"></div><div class="tx"><b id="sayWho">الدكتورة نور</b><p id="sayTx"></p><div class="row" id="sayRow"></div></div></div>
+<div id="hint" hidden role="status"></div>
+<div id="insp" hidden>
+ <button class="btn b-soft" data-act="zin">تقريب +</button>
+ <button class="btn b-soft" data-act="zout">إبعاد −</button>
+ <button class="btn b-soft" data-act="spin" id="spinBtn" aria-pressed="false">تدوير تلقائي</button>
+ <button class="btn b-soft" data-act="endinsp">إنهاء الفحص</button>
+ <button class="btn b-main" data-act="ready" id="insReady" hidden>أنا مستعدة للسؤال</button>
+</div>
+<div id="dpad" hidden aria-label="أزرار الحركة">
+ <span></span><button data-k="up" aria-label="إلى الأمام">▲</button><span></span>
+ <button data-k="right" aria-label="يمين">▶</button><button class="go" data-act="enter">ادخلي</button><button data-k="left" aria-label="يسار">◀</button>
+ <span></span><button data-k="down" aria-label="إلى الخلف">▼</button><span></span>
+</div>
+
+<style>
+#panel{position:fixed;z-index:17;top:84px;bottom:16px;inset-inline-start:max(16px,env(safe-area-inset-right));width:390px;background:#fff;border-radius:26px;box-shadow:0 20px 50px rgba(21,49,76,.2);overflow:auto;overscroll-behavior:contain;animation:slide .35s ease-out}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+.ph{display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--rs);border-bottom:3px solid var(--rc);position:sticky;top:0;z-index:1}
+.ph .num{flex:none;width:44px;height:44px;border-radius:14px;background:var(--rc);color:#fff;font-weight:800;font-size:22px;display:grid;place-items:center}
+.ph small{font-size:13px;color:var(--mut);font-weight:600}
+.ph h2{font-size:21px;line-height:1.3;font-weight:800}
+.ph .x{margin-inline-start:auto;width:44px;height:44px;border-radius:12px;background:#fff;font-size:20px;font-weight:800}
+.pb{padding:14px 18px 22px;display:grid;gap:12px}
+.bub{display:flex;gap:10px;align-items:flex-start;background:var(--sky2);border-radius:18px;padding:10px 12px}
+.bub .av{width:46px;height:46px}.bub .av svg{width:42px;height:42px}
+.bub p{font-size:16px}
+.pred{background:var(--gold2);border-radius:14px;padding:10px 12px;font-size:16px}
+.big2d{display:none;background:var(--rs);border-radius:18px;padding:12px;text-align:center}
+.no3d .big2d{display:block}
+.big2d svg{width:140px;height:140px}
+.no3d .only3d{display:none!important}
+.q{font-size:19px;font-weight:800;line-height:1.5}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.opt{background:#fff;border-radius:16px;box-shadow:0 0 0 2px var(--line) inset;padding:10px 6px;display:grid;justify-items:center;align-content:start;gap:6px;font-size:14px;font-weight:600;line-height:1.45;text-align:center;min-height:140px;transition:box-shadow .15s}
+.opt svg{width:58px;height:58px}
+.opt:hover{box-shadow:0 0 0 3px var(--rc,var(--sky)) inset}
+.opt.bad{opacity:.45;animation:shake .4s}
+.opt.good{box-shadow:0 0 0 3px var(--mint) inset;background:var(--mint2)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{border-radius:14px;padding:10px 12px;font-weight:700;font-size:16px}
+.fb.no{background:#fff1e6;color:#8a3d00}
+.fb.ok{background:var(--mint2);color:#0e5b43}
+.info{border-radius:18px;padding:14px;background:var(--rs);box-shadow:0 0 0 2px var(--rc) inset}
+.info h3{font-size:15px;color:var(--mut);margin-bottom:4px}
+.info p{font-size:18px;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.acts .btn{flex:1 1 auto}
+@media(max-width:700px){#panel{top:auto;bottom:0;inset-inline:0;width:auto;max-height:52vh;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom);animation-name:up}
+ @keyframes up{from{transform:translateY(40px);opacity:0}}
+ #panel.dim{display:none}
+ .opt{min-height:124px;font-size:13px}.opt svg{width:46px;height:46px}.q{font-size:17px}}
+</style>
+<aside id="panel" hidden aria-live="polite"></aside>
+
+<style>
+#ph{position:fixed;inset:0;z-index:12;overflow:auto;overscroll-behavior:contain;padding:96px 14px max(20px,env(safe-area-inset-bottom));background:rgba(226,243,252,.55)}
+#ph.dark{background:rgba(21,49,76,.55)}
+.sc{width:min(900px,100%);margin:0 auto;background:#fff;border-radius:28px;padding:clamp(16px,3vw,28px);box-shadow:0 20px 60px rgba(21,49,76,.18);display:grid;gap:16px;animation:pop .35s ease-out}
+.sc>h2{font-size:clamp(24px,4vw,32px);font-weight:800;line-height:1.25;text-align:center;text-wrap:balance}
+.kick{text-align:center;font-size:14px;font-weight:700;color:var(--pur)}
+.center{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+@media(max-width:600px){#ph{padding-top:120px}}
+</style>
+<main id="ph" hidden aria-live="polite"></main>
+
+<style>
+.callw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center}
+.phone{height:min(500px,56vh);aspect-ratio:9/18.5;border-radius:42px;background:#15314c;padding:11px;transform:perspective(1100px) rotateY(16deg) rotateX(6deg);box-shadow:-16px 22px 0 -8px rgba(21,49,76,.22),inset 0 0 0 3px #2c5378;margin:auto}
+.phone.ring{animation:vib 1.8s infinite}
+@keyframes vib{0%,36%,100%{transform:perspective(1100px) rotateY(16deg) rotateX(6deg)}6%,18%,30%{transform:perspective(1100px) rotateY(16deg) rotateX(6deg) rotate(-3deg) translateX(-3px)}12%,24%{transform:perspective(1100px) rotateY(16deg) rotateX(6deg) rotate(3deg) translateX(3px)}}
+.scr{height:100%;border-radius:32px;background:linear-gradient(#2f9fe0,#2fb98f);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 12px;text-align:center;position:relative;overflow:hidden}
+.scr .cav{width:56%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;box-shadow:0 0 0 10px rgba(255,255,255,.12)}
+.phone.ring .cav{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 22px rgba(255,255,255,.06)}}
+.scr .cav svg{width:88%;height:88%}
+.scr .cn{font-size:20px;font-weight:800}
+.scr .cs{font-size:14px;opacity:.92}
+.cbs{display:flex;gap:36px;margin-top:18px}
+.cbt{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.cbt svg{width:28px;height:28px;fill:#fff}
+.cbt.yes{background:#21b35f}.cbt.no{background:#e5484d}.cbt.no svg{transform:rotate(135deg)}
+.cbl{font-size:12px;margin-top:4px;display:block}
+.talking .mouth{animation:talk .22s infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes talk{to{transform:scaleY(2.4)}}
+.tw{background:var(--sky2);border-radius:20px;padding:16px 18px;font-size:clamp(17px,2.4vw,20px);font-weight:600;min-height:150px}
+.tw b{display:block;color:var(--sky);font-size:15px}
+.bag{display:block;margin:auto;width:min(240px,60vw);animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(118,85,208,.35))}
+.bag svg{width:100%;height:auto}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-2deg)}}
+.items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.item{background:var(--sky2);border-radius:20px;padding:12px 6px;display:grid;justify-items:center;gap:4px;font-weight:700;font-size:14px;text-align:center;animation:fly .6s both cubic-bezier(.2,1.6,.4,1);animation-delay:var(--d)}
+.item svg{width:72px;height:72px}
+@keyframes fly{from{transform:translateY(60px) scale(.3);opacity:0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{min-height:44px;padding:6px 16px;border-radius:22px;background:#fff;box-shadow:0 0 0 2px var(--line) inset;font-weight:700}
+.chip[aria-pressed=true]{background:var(--mint2);box-shadow:0 0 0 2px var(--mint) inset;color:#0e5b43}
+.vote{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vote button{min-height:64px;border-radius:18px;font-size:19px;font-weight:800;background:#fff;box-shadow:0 0 0 2px var(--line) inset}
+.vote button[aria-pressed=true]{background:var(--pur);color:#fff;box-shadow:none}
+@media(max-width:700px){.callw{grid-template-columns:minmax(0,1fr)}.phone{height:min(360px,44vh)}.items{grid-template-columns:repeat(2,minmax(0,1fr))}.cbs{gap:24px}}
+</style>
+
+<style>
+.folder{position:relative;width:min(560px,100%);height:340px;margin:10px auto 0;perspective:1200px}
+.fback{position:absolute;inset:40px 0 0;background:#f2b33d;border-radius:20px}
+.fback::before{content:"";position:absolute;top:-26px;inset-inline-start:24px;width:150px;height:40px;background:#f2b33d;border-radius:14px 14px 0 0}
+.gcard{position:absolute;inset:50px 26px 70px;background:#fff;border-radius:16px;padding:22px;display:grid;align-content:center;gap:8px;text-align:center;transform:translateY(40px);opacity:0;transition:transform .8s .45s,opacity .6s .45s;z-index:1;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.gcard h3{font-size:clamp(22px,3.6vw,30px);font-weight:800}
+.gcard p{font-size:clamp(18px,2.8vw,22px);font-weight:700;color:var(--pur)}
+.ffront{position:absolute;inset:110px 0 0;background:#f8c95a;border-radius:20px;transform-origin:bottom center;transition:transform .9s;display:grid;place-items:center;font-weight:800;font-size:22px;color:#6b4a00;z-index:2;box-shadow:inset 0 3px 0 rgba(255,255,255,.4)}
+.folder.open .ffront{transform:rotateX(-86deg)}
+.folder.open .gcard{transform:translateY(-34px);opacity:1;z-index:3}
+</style>
+
+<style>
+.det{background:radial-gradient(ellipse at 75% -10%,rgba(255,226,140,.45),transparent 55%),#1e2b4a;color:#fff;border-radius:28px;padding:clamp(16px,3vw,26px);display:grid;gap:16px;width:min(980px,100%);margin:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:pop .35s ease-out}
+.dhead{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;align-items:center}
+.dhead h2{font-size:clamp(26px,4.4vw,36px);font-weight:800;line-height:1.2}
+.dhead p{color:#cfe0f2;font-size:16px;margin-top:4px}
+.dhead svg{width:100%;height:auto}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dcard{position:relative;background:#fdf6e3;color:var(--ink);border-radius:20px;padding:14px;min-height:210px;display:grid;gap:10px;align-content:start;overflow:hidden;animation:pop .3s ease-out}
+.dcard.secret{background:#f3dca2;align-content:center;justify-items:center;text-align:center}
+.dcard .tag{font-size:13px;font-weight:800;color:#8a5a00}
+.dcard .st{font-size:18px;font-weight:800;line-height:1.5;display:flex;gap:10px;align-items:center}
+.dcard .st svg{width:52px;height:52px;flex:none}
+.mag{display:grid;justify-items:center;gap:4px;font-weight:800;min-height:44px}
+.mag svg{width:70px;height:70px;transition:transform .3s}
+.mag:hover svg{transform:rotate(-12deg) scale(1.08)}
+.tf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tf .btn{font-size:15px;padding:6px 10px}
+.stamp{position:absolute;top:12px;inset-inline-start:10px;border:4px solid #1f9a5f;color:#1f9a5f;border-radius:12px;padding:0 10px;font-weight:800;font-size:18px;transform:rotate(-12deg);background:rgba(255,255,255,.75);animation:stamp .45s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes stamp{from{transform:rotate(-12deg) scale(3);opacity:0}}
+.dcard.solved{box-shadow:0 0 0 3px #2fb98f inset}
+@media(max-width:700px){.dgrid{grid-template-columns:minmax(0,1fr)}.dhead{grid-template-columns:minmax(0,1fr)}.dhead svg{display:none}}
+</style>
+
+<style>
+.boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:10px 0}
+.bx{display:grid;justify-items:center;gap:10px;padding:16px 6px 10px;border-radius:22px;position:relative}
+.bx[disabled]{opacity:.38}
+.cubew{width:130px;height:130px;perspective:700px;direction:ltr;margin-top:26px}
+.cube{width:130px;height:130px;position:relative;transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(-32deg);transition:transform .4s}
+.bx:not([disabled]):hover .cube{transform:rotateX(-20deg) rotateY(-18deg) translateY(-6px)}
+.cube .f{position:absolute;inset:0;border-radius:12px;display:grid;place-items:center}
+.cube .f1{transform:translateZ(65px);background:var(--c1)}
+.cube .f2{transform:rotateY(90deg) translateZ(65px);background:var(--c2)}
+.cube .f3{transform:rotateX(90deg) translateZ(65px);background:var(--c3);transition:transform .7s,opacity .7s}
+.cube .f1 svg{width:76px;height:76px}
+.bx.open .f3{transform:rotateX(90deg) translateZ(150px);opacity:0}
+.bx .bn{font-weight:800;font-size:17px}
+.bx .flag{position:absolute;top:0;inset-inline:0;margin:auto;width:max-content;background:var(--ink);color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:1px 10px}
+.mhead{display:flex;align-items:center;gap:14px;border-radius:20px;padding:12px;background:var(--mbg)}
+.mhead .cubew{margin:0;width:80px;height:80px}.mhead .cube{width:80px;height:80px}.mhead .cube .f1{transform:translateZ(40px)}.mhead .cube .f2{transform:rotateY(90deg) translateZ(40px)}.mhead .cube .f3{transform:rotateX(90deg) translateZ(120px);opacity:0}.mhead .cube .f1 svg{width:48px;height:48px}
+.mhead h3{font-size:22px;font-weight:800}
+@media(max-width:600px){.boxes{gap:6px}.bx{padding:14px 0 6px}.bx .cubew,.bx .cube{width:76px;height:76px}.bx .cube .f1{transform:translateZ(38px)}.bx .cube .f2{transform:rotateY(90deg) translateZ(38px)}.bx .cube .f3{transform:rotateX(90deg) translateZ(38px)}.bx.open .cube .f3{transform:rotateX(90deg) translateZ(100px)}.bx .cube .f1 svg{width:46px;height:46px}.bx .bn{font-size:14px;text-align:center}.bx .flag{font-size:10px;padding:0 6px}}
+.pool{position:sticky;top:-14px;z-index:3;box-shadow:0 8px 16px rgba(21,49,76,.08);display:flex;flex-wrap:wrap;gap:10px;min-height:118px;background:var(--sky2);border-radius:18px;padding:10px;justify-content:center;align-items:center}
+.mcard{width:104px;height:104px;border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--line),0 0 0 2px var(--line) inset;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.mcard svg{width:72px;height:72px;pointer-events:none}
+.mcard.sel{box-shadow:0 0 0 4px var(--pur) inset;background:var(--pur2)}
+.mcard.dragging{opacity:.3}
+.tg{display:grid;gap:10px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 0 0 2px var(--line) inset}
+.trow p{font-size:16px;font-weight:700}
+.hintp{display:flex;align-items:center;gap:6px;color:var(--pur);font-weight:600;font-size:14px;margin-top:4px}
+.hintp svg{width:34px;height:34px}
+.slot{width:104px;height:104px;border-radius:18px;border:3px dashed #a9c7da;display:grid;place-items:center;font-size:13px;color:var(--mut);font-weight:600;text-align:center;line-height:1.4;padding:4px}
+.slot svg{width:72px;height:72px}
+.slot.over,.slot.ready{border-color:var(--pur);background:var(--pur2)}
+.slot.full{border-style:solid;border-color:var(--sky)}
+.slot.flash{animation:shake .4s;border-color:#f08a4b}
+.trow.ok{box-shadow:0 0 0 3px var(--mint) inset;background:var(--mint2)}
+.trow.ok .slot{border-color:var(--mint)}
+.trow.bad{box-shadow:0 0 0 3px #f08a4b inset;background:#fff4ec}
+.fix{color:#8a3d00;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px;margin-top:4px}
+.fix svg{width:30px;height:30px}
+#ghost{position:fixed;top:0;left:0;z-index:80;pointer-events:none;width:96px;height:96px;border-radius:18px;background:#fff;display:grid;place-items:center;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+#ghost svg{width:70px;height:70px}
+.eq{display:grid;gap:10px}
+.eq .btn{justify-content:flex-start;text-align:start;line-height:1.5}
+@media(max-width:560px){.mcard,.slot{width:84px;height:84px}.mcard svg,.slot svg{width:58px;height:58px}.trow{grid-template-columns:minmax(0,1fr) 84px}.trow p{font-size:15px}}
+</style>
+<div id="ghost" hidden></div>
+
+<style>
+.vw{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:center}
+.vault{perspective:900px;display:grid;place-items:center;padding:30px 0 10px;direction:ltr}
+.vbox{position:relative;width:210px;height:210px;transform-style:preserve-3d;transform:rotateY(-24deg) rotateX(-10deg)}
+.vin{position:absolute;inset:0;transform:translateZ(-80px);background:#3a2a07;border-radius:14px;display:grid;place-items:center}
+.vin svg{width:120px;height:120px;opacity:0;transform:scale(.3);transition:transform .8s 1s cubic-bezier(.2,1.6,.4,1),opacity .4s 1s;filter:drop-shadow(0 0 18px #ffd56b)}
+.vside{position:absolute;top:0;left:100%;width:80px;height:100%;transform-origin:left center;transform:rotateY(90deg);background:#7b8796;border-radius:0 10px 10px 0}
+.vtop{position:absolute;left:0;bottom:100%;width:100%;height:80px;transform-origin:bottom center;transform:rotateX(90deg);background:#a7b2bf;border-radius:10px 10px 0 0}
+.vdoor{position:absolute;inset:0;transform-origin:left center;transition:transform 1.4s cubic-bezier(.5,0,.2,1);background:linear-gradient(145deg,#c7d1dc,#93a1b1);border-radius:14px;box-shadow:inset 0 0 0 6px #7b8796;display:grid;place-items:center}
+.vbox.open .vdoor{transform:rotateY(-112deg)}
+.vbox.open .vin svg{opacity:1;transform:scale(1)}
+.wheel{width:84px;height:84px;border-radius:50%;border:8px solid #6b7686;position:relative;transition:transform 1s}
+.wheel::before,.wheel::after{content:"";position:absolute;inset:50% -6px auto;height:6px;margin-top:-3px;background:#6b7686;border-radius:3px}
+.wheel::after{transform:rotate(90deg)}
+.vbox.open .wheel{transform:rotate(-270deg)}
+.locks{position:absolute;top:12px;left:0;right:0;display:flex;justify-content:center;gap:16px}
+.lk{width:34px;height:34px;border-radius:50%;background:#e5484d;box-shadow:0 0 14px #ff6b6b;display:grid;place-items:center;transition:background .4s,box-shadow .4s}
+.lk.on{background:#21b35f;box-shadow:0 0 16px #5cf29b}
+.lk svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.5}
+.vq{display:grid;gap:12px}
+.qpic{display:flex;align-items:center;gap:12px}
+.qpic svg{width:80px;height:80px;flex:none;background:var(--sky2);border-radius:18px;padding:6px}
+.vopts .opt{min-height:120px}
+.cert{border:3px solid var(--gold);border-radius:22px;padding:18px;text-align:center;background:linear-gradient(#fffdf6,#fff8e6)}
+.cert h3{font-size:22px;font-weight:800;color:#8a5a00}
+.cert p{font-size:16px;margin-top:6px}
+@media(max-width:760px){.vw{grid-template-columns:minmax(0,1fr)}.vault{padding-left:90px}.vbox{width:150px;height:150px}.wheel{width:64px;height:64px}.vin svg{width:90px;height:90px}}
+</style>
+
+<style>
+.mm{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto;gap:18px 40px;align-items:center;padding:8px 0}
+.mm>svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mmc{grid-column:2;grid-row:1/3;background:var(--ink);color:#fff;border-radius:50%;aspect-ratio:1;display:grid;place-items:center;text-align:center;font-weight:800;font-size:clamp(17px,2.4vw,22px);padding:16px;position:relative;line-height:1.4}
+.mmn{position:relative;background:var(--rs);box-shadow:0 0 0 3px var(--rc) inset;border-radius:20px;padding:10px;display:flex;gap:10px;align-items:center}
+.mmn svg{width:54px;height:54px;flex:none}
+.mmn b{display:block;font-size:15px}
+.mmn span{font-size:14px;font-weight:600}
+.hw{background:var(--gold2);border-radius:22px;padding:16px 18px;box-shadow:0 0 0 3px var(--gold) inset}
+.hw h3{font-size:22px;font-weight:800}
+.hw ul{margin:6px 0 0;padding-inline-start:22px}
+.warn{background:#fff1e6;color:#7a3500;border-radius:16px;padding:12px 16px;font-weight:800;font-size:17px;text-align:center}
+@media(max-width:700px){.mm{grid-template-columns:minmax(0,1fr);gap:10px}.mm>svg.lines{display:none}.mmc{grid-column:auto;grid-row:1;aspect-ratio:auto;border-radius:20px}.mm>.mmn{grid-column:auto!important;grid-row:auto!important}}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;z-index:50;background:rgba(21,49,76,.45);display:flex;align-items:center;justify-content:center;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.box{width:min(760px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;background:#fff;border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.25);animation:pop .3s ease-out}
+.box.wide{width:min(1040px,100%)}
+.bh{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:2px solid var(--line);position:sticky;top:0;background:#fff;z-index:2;flex-wrap:wrap}
+.bh h2{font-size:24px;font-weight:800;flex:1;line-height:1.3}
+.bh .x{width:44px;height:44px;border-radius:12px;background:var(--sky2);font-size:20px;font-weight:800}
+.bb{padding:18px 20px 24px;display:grid;gap:16px}
+.mapg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mapg button{border-radius:18px;padding:12px 6px;min-height:96px;display:grid;justify-items:center;align-content:center;gap:4px;font-weight:700;font-size:15px;line-height:1.35;background:var(--rs);box-shadow:0 0 0 2px var(--rc) inset;position:relative}
+.mapg button svg{width:40px;height:40px}
+.mapg .wide{grid-column:span 4}
+.mapg .here::after{content:"أنتِ هنا";position:absolute;top:-10px;inset-inline-start:8px;background:var(--ink);color:#fff;font-size:11px;border-radius:8px;padding:0 8px}
+.mapg .done::before{content:"★";position:absolute;top:4px;inset-inline-end:8px;color:var(--gold);font-size:20px}
+@media(max-width:560px){.mapg{grid-template-columns:repeat(2,minmax(0,1fr))}.mapg .wide{grid-column:span 2}}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:var(--sky2);border-radius:18px;padding:12px;text-align:center}
+.kpi b{display:block;font-size:28px;font-weight:800;line-height:1.3}
+.kpi span{font-size:14px;color:var(--mut);font-weight:600}
+.fin h1{font-size:clamp(28px,5vw,40px);font-weight:800;line-height:1.25;text-align:center;text-wrap:balance}
+.bigstar{display:block;margin:auto;width:110px;height:110px;filter:drop-shadow(0 0 16px #ffd56b);animation:spinin .9s cubic-bezier(.2,1.6,.4,1)}
+@keyframes spinin{from{transform:scale(.2) rotate(-120deg);opacity:0}}
+.bdg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.bdg span{background:#fff;border-radius:12px;padding:2px 10px;font-size:13px;font-weight:700;box-shadow:0 0 0 2px var(--gold) inset}
+@media(max-width:560px){.kpis{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="ov" id="mapOv" hidden role="dialog" aria-modal="true" aria-labelledby="mapT"><div class="box"><div class="bh"><h2 id="mapT">الخريطة المصغرة</h2><button class="x" data-act="close" aria-label="إغلاق">✕</button></div><div class="bb"><div class="mapg" id="mapG"></div><p class="wait">اضغطي أي مكان للانتقال إليه مباشرة.</p></div></div></div>
+<div class="ov" id="finOv" hidden role="dialog" aria-modal="true" aria-label="شاشة الإنجاز"><div class="box fin"><div class="bb" id="finB"></div></div></div>
+
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.tabs button{min-height:44px;padding:4px 16px;border-radius:12px;font-weight:700;background:var(--sky2)}
+.tabs button[aria-selected=true]{background:var(--pur);color:#fff}
+.tsec{background:var(--sky2);border-radius:18px;padding:14px 16px}
+.tsec h3{font-size:17px;font-weight:800;margin-bottom:8px}
+.tsec ol,.tsec ul{margin:0;padding-inline-start:22px}
+.tsec li{margin-bottom:6px}
+.tgo{display:flex;flex-wrap:wrap;gap:8px}
+.tgo .btn{font-size:15px;min-height:44px;padding:6px 14px}
+.tgo .btn[aria-pressed=true]{background:var(--pur);color:#fff;box-shadow:none}
+.clocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.clock{background:var(--ink);color:#fff;border-radius:20px;padding:14px 16px}
+.clock span{font-size:14px;color:#bcd2e6;font-weight:600}
+.clock b{display:block;font-size:clamp(34px,6vw,48px);font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.clock.over b{color:#ffb27a}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:700}
+.tog{width:56px;height:32px;border-radius:20px;background:#b8c9d6;position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.tog[aria-pressed=true]{background:var(--mint)}
+.tog[aria-pressed=true]::after{inset-inline-start:28px}
+.plist{display:grid;gap:6px}
+.plist button{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:4px 12px;border-radius:12px;background:#fff;text-align:start;font-weight:700}
+.plist button[aria-current=true]{box-shadow:0 0 0 3px var(--sky) inset}
+.plist i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--sky2);display:grid;place-items:center;font-size:13px}
+.plist small{color:var(--mut);font-variant-numeric:tabular-nums}
+.gd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gd div{background:#fff;border-radius:14px;padding:10px 12px}
+.gd b{display:block;font-size:13px;color:var(--mut)}
+.gd .w2{grid-column:span 2}
+table.rs{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}
+.rs td,.rs th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;font-size:15px}
+.rs td:last-child{text-align:end;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.clocks,.gd{grid-template-columns:minmax(0,1fr)}.gd .w2{grid-column:auto}}
+</style>
+<div class="ov" id="tOv" hidden role="dialog" aria-modal="true" aria-labelledby="tT"><div class="box wide"><div class="bh" style="background:var(--pur2)"><h2 id="tT">لوحة المعلمة</h2><button class="x" data-act="close" aria-label="إغلاق">✕</button><div class="tabs" role="tablist" id="tTabs"></div></div><div class="bb" id="tB"></div></div></div>
+<div id="print"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ================= data ================= */
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const $=id=>document.getElementById(id);
+const IC={
+bottle:'<svg viewBox="0 0 64 64"><rect x="25" y="4" width="14" height="9" rx="2" fill="#2f7fd0"/><path d="M27 13h10v6l7 7v29a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V26l7-7z" fill="#e8f4fd" stroke="#2f7fd0" stroke-width="2.5"/><path d="M21.3 38h21.4v17a3 3 0 0 1-3 3H24.3a3 3 0 0 1-3-3z" fill="#ff9db3"/><rect x="22" y="27" width="20" height="9" rx="1.5" fill="#fff" stroke="#2f7fd0" stroke-width="1.5"/><path d="M26 31.5h12" stroke="#9cc6ea" stroke-width="2"/></svg>',
+inhaler:'<svg viewBox="0 0 64 64"><rect x="27" y="4" width="13" height="28" rx="6" fill="#d5dde8" stroke="#7d8da3" stroke-width="2"/><path d="M23 22h21v28H23z" fill="#38b878"/><path d="M23 42H11a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h33V42z" fill="#24965d"/><rect x="5" y="46" width="5" height="8" rx="2" fill="#16704a"/></svg>',
+powder:'<svg viewBox="0 0 64 64"><path d="M14 6h30l5 7v27H9V13z" fill="#f7a64a" stroke="#c96f12" stroke-width="2"/><rect x="15" y="17" width="28" height="12" rx="2" fill="#fff"/><path d="M19 23h20" stroke="#f4b26b" stroke-width="2.5"/><path d="M8 59c5-11 13-15 22-15s18 4 24 15z" fill="#fff6dc" stroke="#e0a64c" stroke-width="2"/><g fill="#e8c65a"><circle cx="24" cy="53" r="1.6"/><circle cx="31" cy="49" r="1.6"/><circle cx="38" cy="54" r="1.6"/><circle cx="45" cy="56" r="1.4"/><circle cx="17" cy="57" r="1.4"/></g></svg>',
+iv:'<svg viewBox="0 0 64 64"><path d="M50 3v58M44 61h12" stroke="#8a95a8" stroke-width="3" stroke-linecap="round"/><path d="M50 7H34" stroke="#8a95a8" stroke-width="2.5"/><rect x="18" y="7" width="22" height="28" rx="6" fill="#f1eaff" stroke="#8a5cd0" stroke-width="2.5"/><rect x="21" y="18" width="16" height="14" rx="3" fill="#c9b2f3"/><rect x="26" y="35" width="6" height="8" rx="2" fill="#8a5cd0"/><path d="M29 43c0 9 2 12-12 16" stroke="#8a5cd0" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+gas:'<svg viewBox="0 0 64 64"><g fill="#cfd8e3"><circle cx="22" cy="34" r="12"/><circle cx="36" cy="27" r="14"/><circle cx="46" cy="38" r="10"/><rect x="20" y="36" width="28" height="12" rx="6"/></g><g fill="#a9b6c6"><circle cx="12" cy="18" r="3"/><circle cx="52" cy="16" r="2.5"/><circle cx="8" cy="46" r="2"/></g></svg>',
+lungs:'<svg viewBox="0 0 64 64"><path d="M32 6v20M32 24l-7 8M32 24l7 8" stroke="#d2667f" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M26 22c-8-2-16 8-17 22-1 10 3 14 10 13s9-6 9-16V27z" fill="#f48ea6"/><path d="M38 22c8-2 16 8 17 22 1 10-3 14-10 13s-9-6-9-16V27z" fill="#f48ea6"/></svg>',
+stomach:'<svg viewBox="0 0 64 64"><path d="M26 6v10c0 6 4 7 9 7 9 0 18 7 18 19 0 11-9 17-20 17-10 0-18-5-21-12-2-5 3-8 7-5 4 4 8 5 12 3 5-2 5-9 0-12-6-3-13-4-13-13V6z" fill="#f6a96b" stroke="#d07a35" stroke-width="2"/></svg>',
+bone:'<svg viewBox="0 0 64 64"><g fill="#f5efe2" stroke="#c9b99a" stroke-width="2"><circle cx="16" cy="18" r="7"/><circle cx="12" cy="28" r="7"/><circle cx="48" cy="46" r="7"/><circle cx="44" cy="56" r="7"/><path d="M14 22l8-4 26 32-6 4z"/></g></svg>',
+compare:'<svg viewBox="0 0 64 64"><g transform="translate(0 6) scale(.55)"><path d="M27 13h10v6l7 7v29a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V26l7-7z" fill="#e8f4fd" stroke="#2f7fd0" stroke-width="3"/><path d="M21.3 38h21.4v17a3 3 0 0 1-3 3H24.3a3 3 0 0 1-3-3z" fill="#ff9db3"/><rect x="25" y="4" width="14" height="9" rx="2" fill="#2f7fd0"/></g><path d="M34 14v40" stroke="#c7d6e2" stroke-width="2" stroke-dasharray="3 4"/><g transform="translate(36 18) scale(.45)"><path d="M8 59c5-11 13-15 22-15s18 4 24 15z" fill="#fff6dc" stroke="#e0a64c" stroke-width="3"/><path d="M14 6h30l5 7v27H9V13z" fill="#f7a64a" stroke="#c96f12" stroke-width="3"/></g></svg>',
+twoBottles:'<svg viewBox="0 0 64 64"><g transform="translate(0 6) scale(.55)"><path d="M27 13h10v6l7 7v29a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V26l7-7z" fill="#e8f4fd" stroke="#2f7fd0" stroke-width="3"/><path d="M21.3 38h21.4v17a3 3 0 0 1-3 3H24.3a3 3 0 0 1-3-3z" fill="#ff9db3"/></g><g transform="translate(29 6) scale(.55)"><path d="M27 13h10v6l7 7v29a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V26l7-7z" fill="#e8f4fd" stroke="#2f7fd0" stroke-width="3"/><path d="M21.3 38h21.4v17a3 3 0 0 1-3 3H24.3a3 3 0 0 1-3-3z" fill="#9dd3ff"/></g></svg>',
+equal:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#eef3f8"/><path d="M19 26h26M19 38h26" stroke="#6c8299" stroke-width="5" stroke-linecap="round"/></svg>',
+four:'<svg viewBox="0 0 64 64"><g transform="scale(.48)"><path d="M27 13h10v6l7 7v29a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V26l7-7z" fill="#e8f4fd" stroke="#2f7fd0" stroke-width="3"/><path d="M21.3 38h21.4v17a3 3 0 0 1-3 3H24.3a3 3 0 0 1-3-3z" fill="#ff9db3"/></g><g transform="translate(33 0) scale(.48)"><path d="M23 22h21v28H23z" fill="#38b878"/><rect x="27" y="4" width="13" height="28" rx="6" fill="#d5dde8"/><path d="M23 42H11a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h33V42z" fill="#24965d"/></g><g transform="translate(0 33) scale(.48)"><path d="M14 6h30l5 7v27H9V13z" fill="#f7a64a"/><path d="M8 59c5-11 13-15 22-15s18 4 24 15z" fill="#fff6dc" stroke="#e0a64c" stroke-width="2"/></g><g transform="translate(33 33) scale(.48)"><rect x="18" y="7" width="22" height="28" rx="6" fill="#f1eaff" stroke="#8a5cd0" stroke-width="3"/><path d="M50 3v58" stroke="#8a95a8" stroke-width="4"/><path d="M29 43c0 9 2 12-12 16" stroke="#8a5cd0" stroke-width="3" fill="none"/></g></svg>',
+staff:'<svg viewBox="0 0 64 64"><path d="M14 62c0-14 8-22 18-22s18 8 18 22z" fill="#fff" stroke="#8a5cd0" stroke-width="2.5"/><circle cx="32" cy="26" r="13" fill="#f1c7a5"/><path d="M18 24c0-12 28-12 28 0-4-5-24-5-28 0z" fill="#8a5cd0"/><rect x="25" y="9" width="14" height="8" rx="2" fill="#fff" stroke="#8a5cd0" stroke-width="1.5"/><path d="M32 10.5v5M29.5 13h5" stroke="#2fb98f" stroke-width="2"/><path d="M28 50h8M32 46v8" stroke="#2fb98f" stroke-width="3"/><circle cx="27" cy="27" r="1.6" fill="#15314c"/><circle cx="37" cy="27" r="1.6" fill="#15314c"/></svg>',
+girl:'<svg viewBox="0 0 64 64"><path d="M18 62c0-12 6-18 14-18s14 6 14 18z" fill="#2fb98f"/><path d="M17 33c0-14 30-14 30 0v6c-4 4-26 4-30 0z" fill="#fff" stroke="#c9d6e2" stroke-width="2"/><circle cx="32" cy="32" r="10" fill="#f1c7a5"/><circle cx="28" cy="32" r="1.5" fill="#15314c"/><circle cx="36" cy="32" r="1.5" fill="#15314c"/><path d="M28.5 36.5q3.5 3 7 0" stroke="#15314c" stroke-width="1.5" fill="none"/></svg>',
+house:'<svg viewBox="0 0 64 64"><path d="M8 30L32 10l24 20" stroke="#d07a35" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M14 28v28h36V28L32 13z" fill="#ffe2c4"/><rect x="27" y="40" width="10" height="16" rx="2" fill="#d07a35"/><rect x="18" y="34" width="7" height="7" fill="#9ad8f5"/><rect x="39" y="34" width="7" height="7" fill="#9ad8f5"/></svg>',
+cup:'<svg viewBox="0 0 64 64"><path d="M18 14h28l-3 40a4 4 0 0 1-4 4H25a4 4 0 0 1-4-4z" fill="#e8f4fd" stroke="#2f7fd0" stroke-width="2.5"/><path d="M20 34h24l-1.6 20a3 3 0 0 1-3 3H24.6a3 3 0 0 1-3-3z" fill="#ff9db3"/><path d="M22 22h6M22 28h4" stroke="#2f7fd0" stroke-width="2"/></svg>',
+adult:'<svg viewBox="0 0 64 64"><path d="M6 62c0-14 7-21 16-21s16 7 16 21z" fill="#2f9fe0"/><circle cx="22" cy="27" r="11" fill="#f1c7a5"/><path d="M10 27c0-16 24-16 24 0v8H10z" fill="#7655d0"/><circle cx="22" cy="29" r="9" fill="#f1c7a5"/><path d="M34 62c0-10 5-15 12-15s12 5 12 15z" fill="#2fb98f"/><circle cx="46" cy="38" r="8" fill="#f1c7a5"/><path d="M37 38c0-12 18-12 18 0v4H37z" fill="#fff" stroke="#c9d6e2"/><circle cx="46" cy="39" r="6.5" fill="#f1c7a5"/></svg>',
+star:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.3l6.6-.8z" fill="#f2b33d" stroke="#c98b17" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+star0:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.3l6.6-.8z" fill="#eef3f8" stroke="#b5c6d4" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+medal:'<svg viewBox="0 0 48 48"><path d="M14 2h8l4 14h-8zM34 2h-8l-4 14h8z" fill="#7655d0"/><circle cx="24" cy="30" r="14" fill="#f2b33d" stroke="#c98b17" stroke-width="2"/><path d="M24 21l2.6 5.3 5.8.8-4.2 4 1 5.8L24 34.2l-5.2 2.7 1-5.8-4.2-4 5.8-.8z" fill="#fff"/></svg>',
+home:'<svg viewBox="0 0 64 64"><path d="M8 30L32 10l24 20" stroke="#2f9fe0" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M14 28v28h36V28L32 13z" fill="#e2f3fc"/><path d="M28 34h8v6h6v8h-6v6h-8v-6h-6v-8h6z" fill="#2fb98f"/></svg>',
+mag:'<svg viewBox="0 0 64 64"><circle cx="26" cy="26" r="17" fill="#cfeefc" fill-opacity=".7" stroke="#8a5a00" stroke-width="6"/><path d="M38 38l18 18" stroke="#8a5a00" stroke-width="9" stroke-linecap="round"/><path d="M18 20a10 10 0 0 1 8-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+compass:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#fff"/><path d="M32 12l7 20-7 20-7-20z" fill="#e5484d"/><path d="M32 32l7 0-7 20-7-20z" fill="#15314c"/><circle cx="32" cy="32" r="3" fill="#fff"/></svg>',
+rocket:'<svg viewBox="0 0 64 64"><path d="M32 4c10 8 14 20 12 34H20C18 24 22 12 32 4z" fill="#fff"/><circle cx="32" cy="24" r="6" fill="#2f9fe0"/><path d="M20 38l-8 10 10-2zM44 38l8 10-10-2z" fill="#f2b33d"/><path d="M26 42h12l-6 14z" fill="#ff8a3d"/></svg>',
+crown:'<svg viewBox="0 0 64 64"><path d="M8 48l4-30 12 14 8-20 8 20 12-14 4 30z" fill="#fff"/><rect x="8" y="48" width="48" height="8" rx="3" fill="#fff"/><circle cx="32" cy="38" r="5" fill="#7655d0"/></svg>',
+lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+unlock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>',
+phone:'<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
+bag:'<svg viewBox="0 0 200 170"><path d="M70 44V30a12 12 0 0 1 12-12h36a12 12 0 0 1 12 12v14" fill="none" stroke="#15314c" stroke-width="9"/><rect x="18" y="42" width="164" height="116" rx="24" fill="#7655d0"/><rect x="18" y="42" width="164" height="32" rx="16" fill="#8f74e2"/><rect x="40" y="66" width="8" height="70" rx="4" fill="#6446bb"/><rect x="152" y="66" width="8" height="70" rx="4" fill="#6446bb"/><circle cx="100" cy="106" r="32" fill="#fff"/><text x="100" y="124" text-anchor="middle" font-family="Cairo,Tahoma" font-size="50" font-weight="800" fill="#7655d0">؟</text></svg>'
+};
+const face=(k,big)=>{const sc=k==='nurse'?'#8a5cd0':'#2f9fe0';return `<svg viewBox="0 0 60 60"><circle cx="30" cy="62" r="26" fill="${k==='nurse'?'#b393ea':'#fff'}"/><path d="M12 34c0-26 36-26 36 0v14H12z" fill="${sc}"/><circle cx="30" cy="30" r="13" fill="#f1c7a5"/><circle cx="25" cy="29" r="1.8" fill="#15314c"/><circle cx="35" cy="29" r="1.8" fill="#15314c"/><circle cx="22" cy="34" r="2.4" fill="#f5a3a3" opacity=".7"/><circle cx="38" cy="34" r="2.4" fill="#f5a3a3" opacity=".7"/><path class="mouth" d="M25.5 35q4.5 4 9 0" stroke="#15314c" stroke-width="1.8" fill="none" stroke-linecap="round"/>${k==='doc'?'<path d="M20 50q10 6 20 0" stroke="#5a6b80" stroke-width="2" fill="none"/><circle cx="40" cy="51" r="2.4" fill="#b8c4d0"/>':''}</svg>`};
+
+const PH=[{k:'call',n:'الاتصال الغامض',t:120},{k:'goal',n:'الهدف التعليمي',t:30},{k:'hosp',n:'المستشفى ثلاثي الأبعاد',t:300},{k:'detect',n:'المحققة الصحية',t:120},{k:'miss',n:'المهمات السرية',t:120},{k:'vault',n:'الخزنة الذكية',t:120},{k:'close',n:'الإنجاز والواجب المنزلي',t:90}];
+const ROOMS=[
+{key:'liquid',name:'الأدوية السائلة',color:'#2f7fd0',soft:'#e3f0fc',hex:0x3b8fe0,icon:'bottle',who:'الدكتورة نور',av:'doc',
+ intro:'هنا عبوة دواء سائل. اضغطي عليها ودوّريها ولاحظي شكلها.',observe:'هل ما بداخل العبوة صلب أم سائل؟',
+ q:'كيف تصفين شكل هذا الدواء؟',opts:[{t:'سائل داخل عبوة',ic:'bottle',ok:1},{t:'حبيبات جافة صغيرة',ic:'powder'},{t:'رذاذ يخرج من جهاز',ic:'gas'}],
+ hint:'تلميح: انظري إلى ما بداخل العبوة. هل يتحرك مثل الماء؟',info:'توجد أدوية سائلة تُعطى عن طريق الفم وفق توجيهات المختص.',route:'يُعطى عن طريق الفم'},
+{key:'inhaler',name:'الاستنشاق',color:'#1f9a5f',soft:'#ddf5e9',hex:0x3fbf7f,icon:'inhaler',who:'الدكتورة نور',av:'doc',
+ intro:'هنا جهاز استنشاق ونموذج مبسّط للرئتين. افحصيهما بنظرك ودوّريهما.',observe:'ما العضو الذي يمثله النموذج الوردي؟',
+ q:'بأي جهاز من أجهزة الجسم يرتبط هذا النموذج؟',opts:[{t:'الجهاز التنفسي',ic:'lungs',ok:1},{t:'الجهاز الهضمي',ic:'stomach'},{t:'الجهاز الهيكلي',ic:'bone'}],
+ hint:'تلميح: بماذا نتنفّس؟ انظري إلى النموذج الوردي.',info:'توجد أدوية تُعطى عن طريق الاستنشاق، وترتبط بعلاج بعض مشكلات التنفس.',route:'يُعطى عن طريق الاستنشاق'},
+{key:'powder',name:'الأدوية على شكل مسحوق',color:'#c25e08',soft:'#ffeedd',hex:0xf28c28,icon:'powder',who:'الدكتورة نور',av:'doc',
+ intro:'هنا عبوة مسحوق، وبجانبها كوب ماء منفصل للعرض فقط. لاحظي وقارني.',observe:'هل المسحوق سائل أم حبيبات جافة؟',
+ q:'ما الفرق بين شكل هذا الدواء والدواء السائل؟',opts:[{t:'هذا حبيبات جافة، وذاك سائل',ic:'compare',ok:1},{t:'كلاهما سائل',ic:'twoBottles'},{t:'لا يوجد فرق',ic:'equal'}],
+ hint:'تلميح: الدواء السائل يتحرك مثل الماء. وهذا؟',info:'توجد أدوية على شكل مسحوق، ويحتاج بعضها إلى التحضير وفق تعليمات المختص.',route:'مسحوق يُحضَّر وفق تعليمات المختص'},
+{key:'drip',name:'السائل المتقطر',color:'#7a4cc4',soft:'#f0e8fc',hex:0x9a6ad8,icon:'iv',who:'الممرضة هدى',av:'nurse',
+ intro:'أهلًا بكِ! هذا سرير المريض وحامل السوائل الطبية. لاحظي الكيس المعلّق.',observe:'من يقف بجانب السرير؟ وأين نحن؟',
+ q:'من المسؤول عن إعطاء هذا النوع من الأدوية داخل المستشفى؟',opts:[{t:'الطاقم الطبي',ic:'staff',ok:1},{t:'الطالبة بنفسها',ic:'girl'},{t:'أي زائر للمريض',ic:'house'}],
+ hint:'تلميح: من يرتدي الزي الطبي في هذه الغرفة؟',info:'توجد أدوية يعطيها الطاقم الطبي مباشرة عبر الدم داخل المؤسسات الصحية.',route:'يعطيه الطاقم الطبي عبر الدم'}];
+const MATCH={liquid:{ic:'bottle',d:'دواء سائل يُعطى عن طريق الفم',hp:'cup',h:'يُشرب من كوب صغير'},inhaler:{ic:'inhaler',d:'دواء يُعطى عن طريق الاستنشاق',hp:'lungs',h:'يرتبط بالرئتين'},powder:{ic:'powder',d:'دواء على شكل مسحوق يُحضَّر وفق تعليمات المختص',hp:'',h:''},drip:{ic:'iv',d:'دواء يعطيه الطاقم الطبي عبر الدم في المستشفى',hp:'',h:''}};
+const DET=[{s:'جميع الأدوية تُعطى بالطريقة نفسها.',ok:0,ic:'equal',h:'تذكّري الغرفتين الأولى والثانية: هل أُعطي الدواءان بالطريقة نفسها؟',why:'غير صحيحة: تختلف طرق إعطاء الأدوية؛ فبعضها يُشرب وبعضها يُستنشق.'},
+ {s:'تختلف الأدوية في أشكالها وطرق إعطائها.',ok:1,ic:'four',h:'تذكّري الغرف الأربع: هل كانت الأدوية متشابهة؟',why:'صحيحة: رأينا سائلًا، وجهاز استنشاق، ومسحوقًا، وسائلًا متقطرًا.'},
+ {s:'السائل المتقطر يعطيه الطاقم الطبي المختص.',ok:1,ic:'staff',h:'من كان يقف بجانب السرير في الغرفة البنفسجية؟',why:'صحيحة: يعطيه الطاقم الطبي داخل المستشفى.'},
+ {s:'يمكن للأطفال استخدام الأدوية دون الرجوع إلى شخص بالغ مسؤول.',ok:0,ic:'girl',h:'هل نستخدم الدواء وحدنا؟ من يجب أن يشرف علينا؟',why:'غير صحيحة: لا تُستخدم الأدوية إلا بتوجيه المختص وإشراف شخص بالغ مسؤول.'}];
+const VQ=[{q:'كيف يُعطى الدواء الموجود في هذا الجهاز؟',pic:'inhaler',o:[{t:'عن طريق الاستنشاق',ic:'lungs',ok:1},{t:'عن طريق الشرب',ic:'cup'},{t:'عبر الدم',ic:'iv'}],h:'تذكّري الغرفة الخضراء ونموذج الرئتين.'},
+ {q:'أيّ صورة تُظهر دواءً على شكل مسحوق؟',pic:'',o:[{t:'الصورة أ',ic:'bottle'},{t:'الصورة ب',ic:'powder',ok:1},{t:'الصورة ج',ic:'iv'}],h:'ابحثي عن الحبيبات الصغيرة الجافة.'},
+ {q:'من يعطي هذا الدواء للمريض داخل المستشفى؟',pic:'iv',o:[{t:'الطالبة بنفسها',ic:'girl'},{t:'أي زائر للمريض',ic:'house'},{t:'الطاقم الطبي',ic:'staff',ok:1}],h:'تذكّري الغرفة البنفسجية: من كان بجانب السرير؟'}];
+const EQ={q:'لماذا تختلف طرق إعطاء الأدوية؟',o:['لأن كل دواء يحتاج أن يصل إلى الجسم بالطريقة المناسبة التي يحددها المختص','لأن بعض الأدوية ألوانها أجمل من غيرها','لأن المريض يختار الطريقة التي يحبها بنفسه'],ok:0,ex:'بعض الأدوية تُشرب عن طريق الفم، وبعضها يُستنشق ليصل إلى الرئتين، وبعضها يعطيه الطاقم الطبي عبر الدم. والمختص هو من يحدد الطريقة المناسبة.'};
+const BOX={g:{n:'الصندوق الأخضر',c1:'#2fb98f',c2:'#1f8c6a',c3:'#5fd3ad',ic:'compass',bg:'#dcf6ec'},b:{n:'الصندوق الأزرق',c1:'#2f9fe0',c2:'#1f7cb4',c3:'#69bdf0',ic:'rocket',bg:'#e2f3fc'},y:{n:'الصندوق الذهبي',c1:'#f2b33d',c2:'#c68b1c',c3:'#f8cf74',ic:'crown',bg:'#fff4d9'}};
+const PATHN={auto:'اختيار الطالبة مع اقتراح',g:'مسار الدعم (الصندوق الأخضر)',b:'المسار الأساسي (الصندوق الأزرق)',y:'مسار الإثراء (الصندوق الذهبي)'};
+const CALL_TXT='مرحبًا يا مستكشفات العلوم! لدينا اليوم مهمة علمية خاصة داخل المستشفى الذكي. لاحظنا أن الأدوية تأتي بأشكال مختلفة، وتختلف طرق إعطائها. هل تستطعن مساعدتنا في اكتشاف هذه الاختلافات؟';
+const OBS=['أشكالها مختلفة','بعضها سائل','بعضها جهاز','بعضها معلّق','ألوانها مختلفة'];
+const GUIDE=[
+{say:'لدينا اتصال غامض! لنستمع معًا إلى الدكتورة نور.',ask:'ماذا تلاحظين في هذه الأشياء؟ · هل تُعطى جميع الأدوية بالطريقة نفسها؟',expect:'أشكالها مختلفة؛ بعضها سائل وبعضها جهاز أو كيس معلّق. تتنوع التوقعات بين نعم ولا ولست متأكدة، وتُقبل كلها دون تصحيح الآن.',tr:'تثير الفضول، وتدير العصف الذهني، ولا تكشف الإجابة.',sr:'تقبل الاتصال، وتلاحظ المجسمات، وتصوّت بتوقعها.',st:'العصف الذهني · الحوار والمناقشة',pr:'الملاحظة · التنبؤ'},
+{say:'هذا ملف مهمتنا العلمية، لنقرأه معًا.',ask:'ماذا سنكتشف اليوم؟',expect:'سنكتشف الطرق المختلفة لإعطاء الأدوية ونميز بينها.',tr:'تعلن الهدف بلغة الطالبة وتربطه بالتوقعات.',sr:'تقرأ الهدف وتعلن استعدادها.',st:'التعلم الذاتي',pr:'الاتصال'},
+{say:'ادخلي الغرف الأربع، وافحصي كل مجسم قبل أن تجيبي.',ask:ROOMS.map(r=>r.q).join(' · '),expect:'سائل داخل عبوة · الجهاز التنفسي · المسحوق حبيبات جافة والسائل يتحرك كالماء · الطاقم الطبي',tr:'توجّه الاستقصاء، وتنقل الطالبات بين الغرف مباشرة عند ضيق الوقت.',sr:'تتنقل، وتلاحظ، وتقارن، وتجيب، وتجمع النجوم.',st:'الاستقصاء الموجه · التعلم بالاكتشاف · الحوار والمناقشة',pr:'الملاحظة · المقارنة · الاستدلال · التصنيف · الاتصال'},
+{say:'أنتِ الآن محققة صحية! افحصي الملفات السرية واكتشفي الخطأ العلمي.',ask:'هل هذه المعلومة صحيحة أم غير صحيحة؟ ولماذا؟',expect:DET.map((d,i)=>AR(i+1)+'. '+(d.ok?'صحيحة':'غير صحيحة')).join(' · '),tr:'تتابع الإجابات، ثم تحدد مسار كل طالبة في المهمات السرية من لوحة التحكم.',sr:'تفحص البطاقة، وتحكم عليها، وتبرر حكمها.',st:'حل المشكلات · التعلم باللعب',pr:'الاستدلال · التفكير الناقد'},
+{say:'لكل مستكشفة صندوق سري ينتظرها. افتحي صندوقكِ!',ask:'الأخضر: طابقي الصورتين · الأزرق: طابقي الصور الأربع · الذهبي: لماذا تختلف طرق إعطاء الأدوية؟',expect:'الذهبي: لأن كل دواء يحتاج أن يصل إلى الجسم بالطريقة المناسبة التي يحددها المختص.',tr:'تختار المسار وفق نتيجة التقويم التكويني، دون ذكر المستويات أمام الطالبات.',sr:'تنفذ مهمة واحدة تناسبها.',st:'تفريد التعليم',pr:'التصنيف · الاستدلال'},
+{say:'افتحي الأقفال الثلاثة لتفتح الخزنة الذكية!',ask:VQ.map(v=>v.q).join(' · '),expect:'عن طريق الاستنشاق · الصورة ب (المسحوق) · الطاقم الطبي',tr:'تشجع دون استعجال؛ النجاح لا يعتمد على السرعة.',sr:'تجيب، وتعيد المحاولة عند الخطأ.',st:'التعلم باللعب',pr:'التصنيف · الاستدلال'},
+{say:'رائع! لخّصي لنا ما تعلمتِه اليوم.',ask:'ما الطرق المختلفة لإعطاء الأدوية؟ ولماذا لا نستخدم الدواء وحدنا؟',expect:'سائل بالفم، واستنشاق، ومسحوق يُحضَّر وفق التعليمات، وسائل متقطر يعطيه الطاقم الطبي. ولا نستخدم الدواء إلا بتوجيه المختص وإشراف شخص بالغ مسؤول.',tr:'تعرض الخريطة الذهنية وتوضح الواجب المنزلي.',sr:'تلخص، وتدوّن الواجب.',st:'الحوار والمناقشة',pr:'الاتصال'}];
+const PREP=[
+['الهدف التعليمي','أن تميّز الطالبة بين الطرق المختلفة لإعطاء الأدوية من خلال الصور والمجسمات الافتراضية تمييزًا صحيحًا.'],
+['التعلم القبلي','تعرف الطالبة أن الإنسان قد يمرض، وأن الطبيب يحدد الدواء المناسب، وأن الكبار يشرفون على استخدامه.'],
+['التمهيد','اتصال غامض من الدكتورة نور، ثم حقيبة طبية تخرج منها أربعة مجسمات، وسؤال ملاحظة وسؤال تنبؤ بالتصويت دون كشف الإجابة.'],
+['المفاهيم العلمية','الأدوية تأتي بأشكال مختلفة وتختلف طرق إعطائها: سائل يُعطى عن طريق الفم، ودواء يُعطى بالاستنشاق، ومسحوق يُحضَّر بعضه وفق تعليمات المختص، وسائل متقطر يعطيه الطاقم الطبي عبر الدم داخل المؤسسات الصحية.'],
+['استراتيجيات التدريس','العصف الذهني · الحوار والمناقشة · الاستقصاء الموجه · التعلم بالاكتشاف · حل المشكلات · التعلم باللعب · تفريد التعليم.'],
+['عمليات العلم','الملاحظة · التنبؤ · المقارنة · التصنيف · الاستدلال · الاتصال.'],
+['آلية تنفيذ الأنشطة','ترسل المعلمة رابط التطبيق للطالبات أو تشارك شاشتها، وتتحكم في المراحل والمؤقت من لوحة المعلمة. تنتقل الطالبات عبر سبع مراحل بالترتيب، وتستطيع المعلمة نقلهن إلى أي مرحلة أو غرفة مباشرة.'],
+['الوسائل ومصادر التعلم','كتاب الطالب ص ٣٠–٣١ · تطبيق المستشفى الذكي · منصة الحصة الأونلاين · جهاز لوحي أو حاسوب.'],
+['التقويم التكويني','نشاط «المحققة الصحية»: أربع عبارات تحكم الطالبة بصحتها، مع تلميح عند الخطأ ومؤثر ختم عند الصواب.'],
+['تفريد التعليم','ثلاثة صناديق سرية بألوان مختلفة، تنفذ الطالبة واحدًا منها فقط وفق نتيجة التقويم التكويني، دون عرض أي تصنيف للمستويات أمام الطالبات.'],
+['النشاط العلاجي والإثرائي','العلاجي (الأخضر): مطابقة صورتين بوصفهما مع تلميحات مصورة ومحاولات متعددة. الأساسي (الأزرق): مطابقة أربع صور بالسحب والإفلات. الإثرائي (الذهبي): اختيار التفسير العلمي لسبب اختلاف طرق إعطاء الأدوية.'],
+['التقويم الختامي','«تحدي فتح الخزنة الذكية»: ثلاثة أسئلة مصورة تفتح ثلاثة أقفال، مع تلميح وإعادة محاولة، ولا يعتمد النجاح على السرعة.'],
+['الواجب المنزلي','«سفيرتي الصحية الصغيرة»: تصميم بطاقة توعوية عن أهمية الاستخدام الآمن للأدوية بإشراف شخص بالغ مسؤول وتوجيه المختص.'],
+['احتياطات الأمن والسلامة','جميع الأنشطة افتراضية. لا جرعات ولا وصفات علاجية، ولا محاكاة للحقن أو لاستخدام الأجهزة الطبية أو لتحضير الأدوية. التأكيد على إشراف شخص بالغ مسؤول وتوجيه المختص. لا تُجمع أي بيانات شخصية.'],
+['تطبيقات الذكاء الاصطناعي المستخدمة','Claude من Anthropic: بناء التطبيق التفاعلي وصياغة الأنشطة والدليل، مع مراجعة المعلمة للمحتوى العلمي ومطابقته للكتاب.']];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ================= state ================= */
+const fresh=()=>({phase:-1,done:[0,0,0,0,0,0,0],stars:[0,0,0,0],metDoc:false,allSaid:false,
+ call:{st:'ring',obs:[],vote:null},room:ROOMS.map(()=>({phase:'observe',observed:false,wrong:0,bad:[]})),
+ det:DET.map(()=>({seen:0,ok:0,tries:0})),miss:{path:'auto',box:null,done:false,res:'',w:0,c:0,n:0},
+ vault:{locks:[0,0,0],tries:[0,0,0],q:0,open:false},order:ROOMS.map(()=>shuffle([0,1,2]))});
+let S=fresh();const G={sound:true,open:false,free:false,where:'exterior',tab:'ctrl',gsel:0};
+const TM={run:false,total:0,pt:PH.map(()=>0),last:Date.now()};
+const KEY='smart-hospital-15min-v1';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,tm:{total:TM.total,pt:TM.pt}}))}catch(e){}};
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.S&&Array.isArray(d.S.done)){S=Object.assign(fresh(),d.S);if(d.tm){TM.total=d.tm.total||0;TM.pt=d.tm.pt||TM.pt}}}catch(e){}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const allStars=()=>S.stars.every(Boolean);
+
+/* ================= sound ================= */
+let AC=null;
+const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC};
+function tone(f,d,type,v,when){if(!G.sound)return;const a=ac();if(!a)return;try{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(when||0);o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.1,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.12));o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+(d||0.12)+0.05)}catch(e){}}
+const sfx={click:()=>tone(700,0.06,'triangle',0.06),door:()=>{tone(392,0.12,'sine',0.08);tone(523,0.16,'sine',0.08,0.1)},
+ ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,0.2,'triangle',0.11,i*0.09)),no:()=>{tone(330,0.14,'sine',0.08);tone(262,0.2,'sine',0.08,0.13)},
+ star:()=>[784,988,1175,1568].forEach((f,i)=>tone(f,0.22,'sine',0.09,i*0.08)),stamp:()=>{tone(140,0.12,'square',0.07);tone(90,0.18,'sine',0.1,0.03)},
+ unlock:()=>{tone(1200,0.05,'square',0.05);tone(1500,0.08,'square',0.05,0.07);tone(880,0.25,'sine',0.08,0.15)},
+ ring:()=>{for(let i=0;i<6;i++){tone(i%2?1047:880,0.09,'sine',0.07,i*0.1)}}};
+let ringT=null;
+function startRing(){stopRing();sfx.ring();ringT=setInterval(()=>sfx.ring(),1800)}
+function stopRing(){clearInterval(ringT);ringT=null}
+
+/* ================= confetti ================= */
+const fx=$('fx'),fc=fx.getContext('2d');let parts=[],fxOn=false;
+function confetti(n,x,y){n=reduced?Math.min(n,20):n;x=x??innerWidth/2;y=y??innerHeight*0.35;const cols=['#2f9fe0','#2fb98f','#7655d0','#f2b33d','#ff7aa2'];for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-0.5)*14,vy:-Math.random()*13-3,s:6+Math.random()*7,r:Math.random()*6,vr:(Math.random()-0.5)*0.3,c:cols[i%5],l:110+Math.random()*60});if(!fxOn)fxLoop()}
+function fxLoop(){fxOn=true;const dpr=Math.min(devicePixelRatio||1,2);if(fx.width!==Math.round(innerWidth*dpr)){fx.width=Math.round(innerWidth*dpr);fx.height=Math.round(innerHeight*dpr)}fc.setTransform(dpr,0,0,dpr,0,0);fc.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.l-->0&&p.y<innerHeight+30);for(const p of parts){p.vy+=0.32;p.vx*=0.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;fc.save();fc.translate(p.x,p.y);fc.rotate(p.r);fc.fillStyle=p.c;fc.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);fc.restore()}if(parts.length)requestAnimationFrame(fxLoop);else{fc.clearRect(0,0,innerWidth,innerHeight);fxOn=false}}
+
+/* ================= 3D ================= */
+let has3D=false;
+try{if(window.THREE){const c=document.createElement('canvas');has3D=!!(c.getContext('webgl')||c.getContext('experimental-webgl'))}}catch(e){}
+let W={};
+const V=(x,y,z)=>has3D?new THREE.Vector3(x,y,z):null;
+const cam={t:null,th:0.5,ph:1.2,r:24,gt:null,gth:0.5,gph:1.2,gr:24,rmin:10,rmax:34};
+let inspect=null,insSpin=false,insMoves=0,insTimer=null;
+const halos=[],glowMats=[],clickables=[];
+let explorer=null,ex={x:0,z:4,a:Math.PI},keys={};
+
+function init3D(){
+ const T=THREE;
+ const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ $('stage').appendChild(renderer.domElement);
+ renderer.domElement.setAttribute('aria-label','مشهد المستشفى ثلاثي الأبعاد');
+ const scene=new T.Scene();scene.background=new T.Color(0xcdeefb);scene.fog=new T.Fog(0xcdeefb,34,80);
+ const camera=new T.PerspectiveCamera(45,1,0.1,200);
+ scene.add(new T.HemisphereLight(0xffffff,0xbfe6d8,0.78));
+ const sun=new T.DirectionalLight(0xffffff,0.82);sun.position.set(9,16,11);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+ Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:50});sun.shadow.bias=-0.0008;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
+ scene.add(new T.AmbientLight(0xffffff,0.18));
+ const mc={};
+ const M=(c,o)=>{const k=c+'|'+JSON.stringify(o||{});return mc[k]||(mc[k]=new T.MeshStandardMaterial(Object.assign({color:c,roughness:0.72,metalness:0,flatShading:true},o||{})))};
+ const mesh=(g,m,x,y,z,p,ns)=>{const o=new T.Mesh(g,m);o.position.set(x||0,y||0,z||0);if(!ns){o.castShadow=true;o.receiveShadow=true}if(p)p.add(o);return o};
+ const B=(w,h,d)=>new T.BoxGeometry(w,h,d),C=(a,b,h,s)=>new T.CylinderGeometry(a,b,h,s||12),Sp=(r,w,h)=>new T.SphereGeometry(r,w||12,h||10);
+ const rr=(x,a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+ function tex(text,o){o=Object.assign({w:512,h:128,bg:'#fff',fg:'#15314c',size:62,r:24},o);const cv=document.createElement('canvas');cv.width=o.w;cv.height=o.h;const x=cv.getContext('2d');x.fillStyle=o.bg;rr(x,0,0,o.w,o.h,o.r);x.fill();x.fillStyle=o.fg;x.textAlign='center';x.textBaseline='middle';x.direction='rtl';x.font=`800 ${o.size}px Cairo, Tahoma, sans-serif`;x.fillText(text,o.w/2,o.h/2+4);const t=new T.CanvasTexture(cv);t.anisotropy=4;return t}
+ const sign=(text,w,h,o,p,x,y,z)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex(text,o),transparent:true}));m.position.set(x,y,z);p.add(m);return m};
+ function halo(p,x,y,z,r,col){const m=new T.Mesh(new T.RingGeometry(r*0.8,r,40),new T.MeshBasicMaterial({color:col||0xffffff,transparent:true,opacity:0.7,side:T.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);p.add(m);halos.push(m);return m}
+ function act(o,a,tip){o.userData.action=a;o.userData.tip=tip;clickables.push(o);return o}
+ function flagTex(){const cv=document.createElement('canvas');cv.width=300;cv.height=150;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,300,50);x.fillStyle='#db161b';x.fillRect(0,50,300,50);x.fillStyle='#008000';x.fillRect(0,100,300,50);x.fillStyle='#db161b';x.fillRect(0,0,90,150);
+  x.strokeStyle='#fff';x.lineWidth=4;x.lineCap='round';x.beginPath();x.moveTo(25,14);x.lineTo(65,48);x.moveTo(65,14);x.lineTo(25,48);x.stroke();x.fillStyle='#fff';x.beginPath();x.moveTo(45,16);x.quadraticCurveTo(54,32,45,48);x.quadraticCurveTo(38,32,45,16);x.fill();return new T.CanvasTexture(cv)}
+ const flags=[];
+ function flag(p,x,z,h){const g=new T.Group();g.position.set(x,0,z);p.add(g);mesh(C(0.05,0.06,h,8),M(0xb8c4d0,{metalness:0.4,roughness:0.4}),0,h/2,0,g);mesh(Sp(0.1,8,6),M(0xf2b33d),0,h+0.05,0,g);mesh(C(0.3,0.35,0.15,10),M(0x9aa8b6),0,0.07,0,g);
+  const geo=new T.PlaneGeometry(1.5,0.75,12,1);const f=new T.Mesh(geo,new T.MeshStandardMaterial({map:flagTex(),side:T.DoubleSide,roughness:0.8}));f.position.set(0.78,h-0.42,0);f.castShadow=true;g.add(f);f.userData.base=geo.attributes.position.array.slice();flags.push(f);return g}
+ function person(o){const g=new T.Group(),skin=M(0xf1c7a5),coat=M(o.coat),pants=M(o.pants),scarf=M(o.scarf,{side:T.DoubleSide});
+  mesh(C(0.11,0.1,0.7,8),pants,-0.14,0.35,0,g);mesh(C(0.11,0.1,0.7,8),pants,0.14,0.35,0,g);
+  mesh(B(0.2,0.1,0.32),M(0xffffff),-0.14,0.05,0.05,g);mesh(B(0.2,0.1,0.32),M(0xffffff),0.14,0.05,0.05,g);
+  mesh(C(0.3,0.44,1.0,10),coat,0,1.18,0,g);
+  const arms=[-1,1].map(s=>{const a=new T.Group();a.position.set(0.4*s,1.6,0);mesh(C(0.09,0.08,0.72,8),coat,0,-0.34,0,a);mesh(Sp(0.09,8,6),skin,0,-0.74,0,a);a.rotation.z=0.16*s;g.add(a);return a});
+  mesh(C(0.22,0.44,0.36,12),scarf,0,1.74,0,g);
+  mesh(Sp(0.3,14,12),skin,0,2.04,0,g);
+  mesh(new T.SphereGeometry(0.345,16,12,Math.PI*5/6,Math.PI*4/3),scarf,0,2.06,-0.02,g);
+  mesh(new T.TorusGeometry(0.31,0.04,6,20,Math.PI*1.25),scarf,0,2.06,0.05,g).rotation.set(0,0,-Math.PI*0.125);
+  const eye=M(0x1d2433);mesh(Sp(0.04,6,6),eye,-0.1,2.07,0.27,g,1);mesh(Sp(0.04,6,6),eye,0.1,2.07,0.27,g,1);
+  const ck=M(0xf5a3a3);mesh(Sp(0.05,6,6),ck,-0.17,1.97,0.24,g,1);mesh(Sp(0.05,6,6),ck,0.17,1.97,0.24,g,1);
+  mesh(new T.TorusGeometry(0.07,0.016,6,10,Math.PI),eye,0,1.96,0.285,g,1).rotation.z=Math.PI;
+  if(o.steth){const s=mesh(new T.TorusGeometry(0.22,0.025,6,18,Math.PI*1.4),M(0x5a6b80),0,1.5,0.18,g);s.rotation.set(-0.3,0,Math.PI*0.8);mesh(C(0.06,0.06,0.03,10),M(0xb8c4d0,{metalness:0.5}),0.05,1.3,0.33,g).rotation.x=Math.PI/2}
+  if(o.badge)mesh(B(0.16,0.1,0.02),M(o.badge),0.16,1.52,0.32,g);
+  if(o.cross){mesh(B(0.18,0.05,0.02),M(0xffffff),-0.15,1.45,0.31,g);mesh(B(0.05,0.18,0.02),M(0xffffff),-0.15,1.45,0.31,g)}
+  g.userData.arms=arms;return g}
+ const tree=(p,x,z,s)=>{const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(s||1);mesh(C(0.15,0.2,1,6),M(0x9c7350),0,0.5,0,g);mesh(new T.ConeGeometry(0.9,1.5,7),M(0x47b97e),0,1.5,0,g);mesh(new T.ConeGeometry(0.7,1.2,7),M(0x5fcf92),0,2.3,0,g);p.add(g)};
+ const plant=(p,x,z)=>{mesh(C(0.3,0.24,0.5,8),M(0xffffff),x,0.25,z,p);mesh(new T.IcosahedronGeometry(0.42,0),M(0x4fc488),x,0.85,z,p)};
+ const wavers=[];
+
+ /* exterior */
+ const ext=new T.Group();scene.add(ext);
+ mesh(C(34,34,0.4,40),M(0x9fe0b8),0,-0.2,0,ext);
+ mesh(B(4,0.05,14),M(0xf3f6f8),0,0.02,11,ext);
+ const bld=new T.Group();ext.add(bld);
+ mesh(B(14,6,8),M(0xffffff),0,3,0,bld);mesh(B(14.4,0.7,8.4),M(0x2f9fe0),0,6.35,0,bld);
+ [-1,1].forEach(s=>{mesh(B(5,4.2,7),M(0xe6f8f1),9.5*s,2.1,0,bld);mesh(B(5.3,0.5,7.3),M(0x2fb98f),9.5*s,4.4,0,bld);for(let i=0;i<2;i++)mesh(B(1.3,1.1,0.1),M(0x9ad8f5,{roughness:0.25,metalness:0.2}),9.5*s+(i?1.1:-1.1),2.4,3.53,bld)});
+ const glass=M(0x9ad8f5,{roughness:0.25,metalness:0.2});
+ for(const y of [2.3,4.4])for(let x=-5.4;x<=5.5;x+=2.16){if(y<3&&Math.abs(x)<2)continue;mesh(B(1.4,1.2,0.1),glass,x,y,4.03,bld)}
+ mesh(B(3.2,2.7,0.1),glass,0,1.35,4.04,bld);mesh(B(0.12,2.7,0.12),M(0xffffff),0,1.35,4.1,bld);
+ mesh(B(5.4,0.3,2.6),M(0x2fb98f),0,3.1,5.2,bld);[-2.4,2.4].forEach(x=>mesh(C(0.12,0.12,3,8),M(0xffffff),x,1.5,6.2,bld));
+ const pc=new T.Group();pc.position.set(0,5.05,4.12);bld.add(pc);mesh(C(0.9,0.9,0.12,24),M(0xffffff),0,0,0,pc).rotation.x=Math.PI/2;mesh(B(1.1,0.34,0.2),M(0x2fb98f),0,0,0.08,pc);mesh(B(0.34,1.1,0.2),M(0x2fb98f),0,0,0.08,pc);
+ sign('المستشفى الذكي',5.2,0.62,{w:640,h:80,bg:'#2f9fe0',fg:'#ffffff',size:54,r:8},bld,0,6.35,4.22);
+ flag(ext,3.4,8.6,5.2);flag(ext,-3.4,8.6,5.2);
+ const d1=person({coat:0xffffff,pants:0x2f9fe0,scarf:0x2f9fe0,steth:1});d1.position.set(1.6,0,7.6);d1.rotation.y=0.3;ext.add(d1);wavers.push(d1);
+ const k1=person({coat:0x2fb98f,pants:0x7655d0,scarf:0xffffff});k1.scale.setScalar(0.72);k1.position.set(-1.3,0,8.4);k1.rotation.y=-0.4;ext.add(k1);wavers.push(k1);
+ [[-9,9],[-12,5],[11,8],[13,3],[-14,-4],[14,-5],[-6,-8],[7,-9],[-16,10],[17,11]].forEach(([x,z],i)=>tree(ext,x,z,0.9+(i%3)*0.25));
+ const clouds=new T.Group();ext.add(clouds);
+ [[-10,14,-12],[8,16,-14],[18,13,-4],[-20,15,2],[0,17,-18]].forEach(([x,y,z])=>{const c=new T.Group();c.position.set(x,y,z);[[0,0,0,1.6],[1.6,-0.3,0,1.2],[-1.6,-0.3,0,1.1],[0.6,0.6,0,1.1]].forEach(([a,b,d,r])=>mesh(new T.IcosahedronGeometry(r,1),M(0xffffff,{flatShading:false}),a,b,d,c,1));clouds.add(c)});
+
+ /* lobby */
+ const lob=new T.Group();scene.add(lob);
+ mesh(B(20,0.2,14),M(0xf2f8fc),0,-0.1,0,lob);
+ for(let i=-9;i<=9;i+=2)mesh(B(0.04,0.01,14),M(0xdbe9f2),i,0.005,0,lob,1);
+ mesh(B(3,0.03,3.2),M(0xcff3e6),0,0.02,-5.5,lob,1);
+ mesh(B(20,5,0.3),M(0xf9fcff),0,2.5,-7,lob);mesh(B(20,1.2,0.34),M(0xdff2fc),0,0.6,-7,lob);
+ mesh(B(0.3,5,14),M(0xf4fbff),-10,2.5,0,lob);mesh(B(0.34,1.2,14),M(0xdff2fc),-10,0.6,0,lob);
+ mesh(B(0.3,5,14),M(0xf4fbff),10,2.5,0,lob);mesh(B(0.34,1.2,14),M(0xdff2fc),10,0.6,0,lob);
+ [-1,1].forEach(s=>{mesh(B(8.4,1.0,0.2),M(0xffffff),s*5.8,0.5,-4,lob);mesh(B(8.4,0.7,0.08),M(0xbfe9fb,{transparent:true,opacity:0.55,roughness:0.1}),s*5.8,1.35,-4,lob,1)});
+ sign('ممر الغرف',2.6,0.55,{w:512,h:108,bg:'#15314c',fg:'#fff',size:56,r:20},lob,0,2.9,-4);
+ [-1.2,0,1.2].forEach(z=>{const a=mesh(new T.ConeGeometry(0.22,0.5,3),M(0x2fb98f),0,0.04,-1.4+z,lob,1);a.rotation.x=-Math.PI/2});
+ const doorX=[5.6,1.9,-1.9,-5.6];
+ function door(p,x,z,ry,col,label,a,tip){const d=new T.Group();d.position.set(x,0,z);d.rotation.y=ry;p.add(d);
+  mesh(B(2.3,3.3,0.24),M(0xffffff),0,1.65,0,d);
+  const gm=new T.MeshStandardMaterial({color:col,roughness:0.6,flatShading:true,emissive:col,emissiveIntensity:0.08});glowMats.push(gm);
+  mesh(B(1.86,2.95,0.3),gm,0,1.48,0.04,d);mesh(C(0.3,0.3,0.32,20),M(0xcfeefc,{roughness:0.2}),0,2.3,0.06,d).rotation.x=Math.PI/2;
+  mesh(Sp(0.09,8,6),M(0xf2b33d,{metalness:0.4,roughness:0.3}),-0.66,1.35,0.24,d);
+  sign(label,2.5,0.62,{w:640,h:160,bg:'#'+col.toString(16).padStart(6,'0'),fg:'#fff',size:58,r:30},d,0,3.72,0.14);
+  halo(d,0,0.03,1.3,1.0,col);act(d,a,tip);return d}
+ ROOMS.forEach((r,i)=>door(lob,doorX[i],-6.85,0,r.hex,AR(i+1)+' · '+r.name,{type:'room',i},'ادخلي: '+r.name));
+ const desk=new T.Group();desk.position.set(5.6,0,2.4);lob.add(desk);
+ mesh(B(4,1.1,1.2),M(0xffffff),0,0.55,0,desk);mesh(B(4.3,0.12,1.45),M(0x2fb98f),0,1.16,0,desk);mesh(B(4.02,0.5,0.05),M(0x2f9fe0),0,0.6,0.62,desk);
+ sign('الاستقبال',2.2,0.42,{w:512,h:96,bg:'#2f9fe0',fg:'#fff',size:56,r:12},desk,0,0.62,0.66);
+ mesh(B(0.7,0.45,0.06),M(0x15314c),-1.1,1.45,-0.2,desk);mesh(B(0.62,0.38,0.02),M(0x9ad8f5),-1.1,1.45,-0.16,desk,1);
+ const rec=person({coat:0xdff7ef,pants:0x2fb98f,scarf:0x2fb98f,badge:0x2f9fe0});rec.position.set(6.6,0,1.3);lob.add(rec);
+ flag(lob,8.6,1.2,3.2);
+ const off=new T.Group();off.position.set(-5.6,0,2.4);lob.add(off);
+ mesh(B(3.2,0.12,1.4),M(0xffffff),0,0.95,0,off);mesh(B(3.0,0.9,0.1),M(0x7655d0),0,0.45,0.6,off);[-1.4,1.4].forEach(x=>mesh(B(0.1,0.9,1.3),M(0xe6dcfa),x,0.45,0,off));
+ sign('مكتب الدكتورة نور',2.8,0.42,{w:640,h:96,bg:'#7655d0',fg:'#fff',size:50,r:12},off,0,0.5,0.66);
+ mesh(B(0.5,0.35,0.05),M(0x15314c),0.8,1.22,-0.3,off);mesh(C(0.08,0.1,0.25,8),M(0xf2b33d),-1,1.13,0,off);mesh(B(0.4,0.04,0.3),M(0xfff4d9),-0.4,1.03,0.1,off);
+ const doc=person({coat:0xffffff,pants:0x2f9fe0,scarf:0x2f9fe0,steth:1,badge:0x2fb98f});doc.position.set(-5.6,0,1.3);lob.add(doc);act(doc,{type:'doctor'},'تحدّثي مع الدكتورة نور');
+ for(let i=0;i<3;i++){const c=new T.Group();c.position.set(-9.2,0,-2.6+i*1.15);c.rotation.y=Math.PI/2;lob.add(c);mesh(B(1,0.14,0.9),M(0x9b82e0),0,0.5,0,c);mesh(B(1,0.85,0.14),M(0x9b82e0),0,0.92,-0.4,c);[-0.4,0.4].forEach(a=>mesh(C(0.04,0.04,0.45,6),M(0x8a95a8),a,0.22,0,c))}
+ plant(lob,9.2,-6.2);plant(lob,-9.2,-6.2);plant(lob,9.2,6);plant(lob,-9.2,6);
+ const board=new T.Group();board.position.set(9.84,2.6,-1.5);board.rotation.y=-Math.PI/2;lob.add(board);
+ mesh(B(3.4,2.2,0.08),M(0xffffff),0,0,0,board);sign('خريطة المستشفى',3,0.4,{w:640,h:90,bg:'#15314c',fg:'#fff',size:48,r:10},board,0,0.82,0.05);
+ ROOMS.forEach((r,i)=>mesh(B(0.62,0.62,0.04),M(r.hex),1.08-i*0.72,0.15,0.05,board,1));mesh(B(2.8,0.5,0.04),M(0x2fb98f),0,-0.65,0.05,board,1);
+ explorer=person({coat:0x2fb98f,pants:0x7655d0,scarf:0xffffff});explorer.scale.setScalar(0.72);lob.add(explorer);explorer.visible=false;
+
+ /* rooms */
+ function shell(r){const g=new T.Group();scene.add(g);const soft=new T.Color(r.hex).lerp(new T.Color(0xffffff),0.82);
+  mesh(B(12,0.2,10),M(0xf3f8fb),0,-0.1,0,g);mesh(B(12,5,0.3),M(soft.getHex()),0,2.5,-5,g);mesh(B(0.3,5,10),M(0xf7fbfd),-6,2.5,0,g);mesh(B(0.3,5,10),M(0xf7fbfd),6,2.5,0,g);
+  mesh(B(12,0.3,0.34),M(r.hex),0,1.1,-5,g);mesh(B(0.34,0.3,10),M(r.hex),-6,1.1,0,g);mesh(B(0.34,0.3,10),M(r.hex),6,1.1,0,g);
+  sign(r.name,4.4,0.8,{w:768,h:140,bg:'#ffffff',fg:r.color,size:66,r:30},g,0,3.4,-4.82);
+  mesh(B(0.1,1.8,2.6),M(0xffffff),-5.82,2.7,-1,g);mesh(B(0.1,1.5,2.3),M(0xbfe9fb,{roughness:0.2}),-5.78,2.7,-1,g,1);
+  plant(g,5,-4.2);return g}
+ function table(g){mesh(B(2.8,0.14,1.6),M(0xffffff),0,1.0,0,g);[[-1.25,-0.65],[1.25,-0.65],[-1.25,0.65],[1.25,0.65]].forEach(([x,z])=>mesh(C(0.06,0.06,1,8),M(0xb8c4d0),x,0.5,z,g));mesh(B(2.82,0.06,1.62),M(0xe6eef4),0,0.92,0,g)}
+ const clear=(c,o)=>M(c,Object.assign({transparent:true,opacity:0.5,roughness:0.15,flatShading:false},o||{}));
+ const rooms=[];
+ { const r=ROOMS[0],g=shell(r);table(g);const ins=new T.Group();ins.position.set(0,1.07,0);g.add(ins);
+  const b=new T.Group();b.position.x=-0.25;ins.add(b);
+  mesh(C(0.34,0.36,0.95,20),clear(0xdff1fd),0,0.48,0,b);mesh(C(0.3,0.32,0.62,20),M(0xff8fae,{flatShading:false,roughness:0.3}),0,0.33,0,b);
+  mesh(C(0.17,0.3,0.18,20),clear(0xdff1fd),0,1.04,0,b);mesh(C(0.2,0.2,0.22,20),M(0x2f7fd0),0,1.23,0,b);
+  const lab=new T.Mesh(new T.CylinderGeometry(0.365,0.37,0.34,24,1,true),new T.MeshStandardMaterial({map:tex('دواء سائل',{w:512,h:128,bg:'#ffffff',fg:'#2f7fd0',size:56,r:0}),side:T.DoubleSide}));lab.position.y=0.6;lab.rotation.y=-Math.PI/2;b.add(lab);
+  const cup=new T.Group();cup.position.set(0.55,0,0.2);ins.add(cup);mesh(C(0.16,0.12,0.26,16),clear(0xffffff),0,0.13,0,cup);mesh(C(0.14,0.115,0.1,16),M(0xff8fae,{flatShading:false}),0,0.06,0,cup);
+  halo(g,0,1.09,0,1.1,r.hex);act(ins,{type:'inspect'},'افحصي العبوة');rooms.push({g,ins,c:V(0,1.6,0),view:{t:V(0,1.3,0),th:0.3,ph:1.17,r:7.6}})}
+ { const r=ROOMS[1],g=shell(r);table(g);const ins=new T.Group();ins.position.set(0,1.07,0);g.add(ins);
+  const inh=new T.Group();inh.position.set(0.55,0,0);inh.rotation.y=-0.5;ins.add(inh);
+  mesh(B(0.36,0.78,0.36),M(0x38b878),0,0.39,0,inh);mesh(B(0.36,0.28,0.48),M(0x24965d),0,0.14,0.36,inh);mesh(C(0.13,0.13,0.62,16),M(0xd5dde8,{metalness:0.35,roughness:0.35}),0,0.95,0,inh);
+  const lu=new T.Group();lu.position.set(-0.55,0.05,0);ins.add(lu);mesh(C(0.25,0.32,0.08,14),M(0xffffff),0,0,0,lu);mesh(C(0.03,0.03,0.4,6),M(0xb8c4d0),0,0.22,0,lu);
+  const pink=M(0xf48ea6,{flatShading:false,roughness:0.5}),tr=M(0xd2667f);
+  mesh(C(0.07,0.07,0.5,10),tr,0,1.05,0,lu);[-1,1].forEach(s=>{const lb=mesh(Sp(0.3,14,12),pink,0.3*s,0.68,0,lu);lb.scale.set(0.95,1.45,0.8);mesh(C(0.045,0.045,0.32,8),tr,0.13*s,0.83,0,lu).rotation.z=-0.9*s});
+  halo(g,0,1.09,0,1.2,r.hex);act(ins,{type:'inspect'},'افحصي الجهاز والرئتين');rooms.push({g,ins,c:V(0,1.6,0),view:{t:V(0,1.3,0),th:0.3,ph:1.17,r:7.6}})}
+ { const r=ROOMS[2],g=shell(r);table(g);const ins=new T.Group();ins.position.set(0,1.07,0);g.add(ins);
+  const pk=mesh(B(0.62,0.82,0.08),M(0xf7a64a),-0.15,0.42,-0.15,ins);pk.rotation.set(-0.2,0.3,0);
+  const lt=new T.Mesh(new T.PlaneGeometry(0.5,0.24),new T.MeshBasicMaterial({map:tex('مسحوق',{w:256,h:110,bg:'#ffffff',fg:'#c25e08',size:52,r:10})}));lt.position.z=0.045;pk.add(lt);
+  mesh(C(0.5,0.42,0.06,20),M(0xffffff),0.35,0.03,0.25,ins);mesh(new T.ConeGeometry(0.36,0.24,10),M(0xfff3d1),0.35,0.18,0.25,ins);
+  const grain=M(0xf2dc8f);for(let i=0;i<22;i++){const a=i*2.4,rad=0.08+(i%7)*0.055;mesh(new T.IcosahedronGeometry(0.025,0),grain,0.35+Math.cos(a)*rad,0.075+(i%3)*0.015,0.25+Math.sin(a)*rad,ins,1)}
+  const cup=new T.Group();cup.position.set(1.05,1.07,-0.35);g.add(cup);mesh(C(0.2,0.16,0.42,18),clear(0xffffff),0,0.21,0,cup);mesh(C(0.18,0.15,0.3,18),clear(0x8fd3ff,{opacity:0.6}),0,0.16,0,cup);
+  sign('للعرض فقط',0.8,0.22,{w:256,h:72,bg:'#15314c',fg:'#fff',size:36,r:14},g,1.05,1.75,-0.35);
+  halo(g,0,1.09,0,1.1,r.hex);act(ins,{type:'inspect'},'افحصي المسحوق');rooms.push({g,ins,c:V(0,1.45,0),view:{t:V(0,1.3,0),th:0.3,ph:1.17,r:7.6}})}
+ { const r=ROOMS[3],g=shell(r);const bed=new T.Group();bed.position.set(-1.6,0,-1.6);g.add(bed);
+  mesh(B(2,0.2,3.6),M(0xc9d3de),0,0.62,0,bed);mesh(B(1.9,0.28,3.4),M(0xffffff),0,0.86,0,bed);mesh(B(1.92,0.12,2.2),M(0x9a6ad8),0,1.03,0.55,bed);mesh(B(1.2,0.18,0.6),M(0xf3f0ff),0,1.08,-1.3,bed);
+  mesh(B(2.1,1.1,0.12),M(0x9a6ad8),0,1.0,-1.82,bed);mesh(B(2.1,0.6,0.12),M(0x9a6ad8),0,0.85,1.82,bed);[[-0.9,-1.7],[0.9,-1.7],[-0.9,1.7],[0.9,1.7]].forEach(([x,z])=>mesh(C(0.05,0.05,0.55,6),M(0x8a95a8),x,0.28,z,bed));
+  const ins=new T.Group();ins.position.set(0.3,0,-1.2);g.add(ins);
+  mesh(C(0.035,0.035,2.6,8),M(0xb8c4d0,{metalness:0.4,roughness:0.35}),0,1.3,0,ins);[0,1,2,3,4].forEach(k=>{const a=k/5*Math.PI*2;const l=mesh(B(0.5,0.05,0.06),M(0x9aa8b6),Math.cos(a)*0.22,0.08,Math.sin(a)*0.22,ins);l.rotation.y=-a;mesh(Sp(0.05,6,6),M(0x5a6b80),Math.cos(a)*0.45,0.05,Math.sin(a)*0.45,ins)});
+  mesh(B(0.5,0.04,0.04),M(0xb8c4d0,{metalness:0.4}),0,2.58,0,ins);
+  mesh(B(0.38,0.56,0.12),clear(0xf3ecff,{opacity:0.6}),-0.2,2.2,0,ins);mesh(B(0.3,0.36,0.08),M(0xc9b2f3,{flatShading:false}),-0.2,2.13,0,ins);mesh(C(0.05,0.05,0.16,10),clear(0xffffff),-0.2,1.84,0,ins);
+  const curve=new T.CatmullRomCurve3([new T.Vector3(-0.2,1.76,0),new T.Vector3(-0.3,1.3,0.2),new T.Vector3(-0.9,1.1,0.3),new T.Vector3(-1.4,1.12,0.2)]);
+  mesh(new T.TubeGeometry(curve,24,0.018,6,false),M(0xd9cdf5,{flatShading:false}),0,0,0,ins);
+  const nurse=person({coat:0x9a6ad8,pants:0x7a4cc4,scarf:0xffffff,cross:1});nurse.position.set(1.2,0,0.4);nurse.rotation.y=-0.35;g.add(nurse);rooms.nurse=nurse;
+  halo(g,0.3,0.03,-1.2,0.75,r.hex);act(ins,{type:'inspect'},'افحصي حامل السوائل');rooms.push({g,ins,c:V(0.3,1.7,-1.2),view:{t:V(-0.4,1.3,-0.6),th:0.35,ph:1.15,r:8.6}})}
+ W={T,renderer,scene,camera,ext,lob,rooms,doc,clouds,flags,wavers,ray:new T.Raycaster(),ndc:new T.Vector2()};
+ cam.t=V(0,3,0);cam.gt=V(0,3,0);
+}
+
+const VIEW={exterior:{t:[0,3,0],th:0.55,ph:1.22,r:25,min:14,max:36},lobby:{t:[0,1.4,-0.6],th:0,ph:1.12,r:16,min:7,max:23}};
+function setView(t,th,ph,r,mn,mx,instant){if(!has3D)return;cam.gt.copy(t);cam.gth=th;cam.gph=ph;cam.gr=r;cam.rmin=mn;cam.rmax=mx;if(instant){cam.t.copy(t);cam.th=th;cam.ph=ph;cam.r=r}}
+function viewFor(w,instant){if(!has3D)return;const T=W.T;
+ if(w==='exterior'||w==='lobby'){const v=VIEW[w];if(w==='lobby'&&G.free&&S.phase===2){setView(new T.Vector3(ex.x,1.2,ex.z),0,1.05,9,5,16,instant);return}setView(new T.Vector3(...v.t),v.th,v.ph,v.r,v.min,v.max,instant)}
+ else{const v=W.rooms[w].view;setView(v.t,v.th,v.ph,v.r,3.5,12,instant)}}
+function show3D(w){G.where=w;if(!has3D)return;W.ext.visible=w==='exterior';W.lob.visible=w==='lobby';W.rooms.forEach((o,i)=>o.g.visible=w===i);explorer.visible=w==='lobby'&&G.free&&S.phase===2;endInspect(true);viewFor(w,true)}
+
+/* ================= hospital navigation ================= */
+const fade=$('fade');
+function transition(fn){if(reduced||!has3D){fn();return}fade.classList.add('on');setTimeout(()=>{fn();requestAnimationFrame(()=>fade.classList.remove('on'))},230)}
+function go(w){if(S.phase!==2)return;if(w===G.where&&w!=='lobby')return;sfx.door();
+ transition(()=>{show3D(w);$('say').hidden=true;$('hint').hidden=true;
+  if(typeof w==='number')openRoom(w);else{$('panel').hidden=true;layoutView()}
+  $('dpad').hidden=!(G.free&&w==='lobby');updateHUD();
+  if(w==='lobby'){if(!S.metDoc){S.metDoc=true;save();speak('أهلًا بكِ في المستشفى الذكي! في الممر أربع غرف ملوّنة. زوري كل غرفة، ولاحظي المجسمات، واجمعي أربع نجوم علمية.',[{t:'لنبدأ',a:'closeSay'},{t:'افتحي الخريطة',a:'map'}])}
+   else if(allStars()&&!S.allSaid){S.allSaid=true;save();speak('رائع يا مستكشفة! جمعتِ النجوم الأربع. حان وقت غرفة التحقيق السرية!',[{t:'إلى غرفة التحقيق',a:'next'}])}
+   if(!has3D&&$('say').hidden)openMap()}})}
+function speak(text,btns,who){$('sayWho').textContent=who||'الدكتورة نور';$('sayAv').innerHTML=face(who&&who.includes('الممرضة')?'nurse':'doc');$('sayTx').textContent=text;
+ $('sayRow').innerHTML=(btns||[{t:'تابعي',a:'closeSay'}]).map((b,i)=>`<button class="btn ${i?'b-soft':'b-main'}" data-act="${b.a}">${b.t}</button>`).join('');$('say').hidden=false;
+ if(has3D&&W.doc)W.doc.userData.wave=2.2}
+function renderMap(){const here=G.where;const cell=(cls,st,act,ic,label)=>`<button class="${cls}" style="${st}" data-act="${act}">${ic}<span>${label}</span></button>`;
+ $('mapG').innerHTML=ROOMS.map((r,i)=>cell((here===i?'here ':'')+(S.stars[i]?'done':''),`--rc:${r.color};--rs:${r.soft}`,'room'+i,IC[r.icon],AR(i+1)+'. '+r.name)).join('')+
+ cell('wide'+(here==='lobby'?' here':''),'--rc:#2f9fe0;--rs:#e2f3fc','lobby',IC.home,'الاستقبال ومكتب الدكتورة نور')}
+function openMap(){renderMap();openOv('mapOv')}
+
+/* ================= rooms ================= */
+function openRoom(i){const p=$('panel');p.hidden=false;renderRoom(i);p.scrollTop=0;layoutView();
+ if(!S.stars[i]){clearTimeout(insTimer);insTimer=setTimeout(()=>markObserved(i),3000)}}
+function markObserved(i){const st=S.room[i];if(st.observed)return;st.observed=true;if(inspect&&G.where===i&&!S.stars[i]){$('insReady').hidden=false}if(G.where===i&&st.phase==='observe')renderRoom(i)}
+function renderRoom(i){const r=ROOMS[i],st=S.room[i],done=S.stars[i];
+ let h=`<div class="ph" style="--rc:${r.color};--rs:${r.soft}"><span class="num">${AR(i+1)}</span><div><small>الغرفة ${AR(i+1)} من ٤</small><h2>${r.name}</h2></div><button class="x" data-act="lobby" aria-label="العودة إلى الاستقبال">✕</button></div><div class="pb" style="--rc:${r.color};--rs:${r.soft}">`;
+ h+=`<div class="bub"><span class="av">${face(r.av)}</span><p><b>${r.who}:</b> ${r.intro}</p></div>`;
+ if(!done&&st.phase==='observe'){const ready=st.observed||G.open;
+  h+=`<div class="big2d" aria-hidden="true">${IC[r.icon]}</div><div class="pred"><b>لاحظي:</b> ${r.observe}</div>
+  <div class="acts"><button class="btn b-soft only3d" data-act="inspect">افحصي المجسم</button><button class="btn b-main" data-act="ready" ${ready?'':'disabled'}>أنا مستعدة للسؤال</button></div>${ready?'':'<p class="wait">لاحظي المجسم قليلًا…</p>'}`}
+ else if(!done){h+=`<div class="big2d" aria-hidden="true">${IC[r.icon]}</div><p class="q">${r.q}</p><div class="opts" role="group" aria-label="الخيارات">${S.order[i].map(k=>{const o=r.opts[k];return `<button class="opt${st.bad.includes(k)?' bad':''}" data-act="opt" data-k="${k}" ${st.bad.includes(k)?'disabled':''}>${IC[o.ic]}<span>${o.t}</span></button>`}).join('')}</div>`;
+  if(st.wrong)h+=`<div class="fb no" role="alert">فكّري مرة أخرى، أنتِ قادرة على اكتشاف الإجابة.<br><span style="font-weight:600">${r.hint}</span></div>`;
+  h+=`<button class="btn b-soft only3d" data-act="inspect">انظري إلى المجسم مرة أخرى</button>`}
+ else{const nx=nextRoom(i);
+  h+=`<div class="fb ok" role="status">${st.wrong?'ملاحظة رائعة!':'أحسنتِ يا مستكشفة العلوم!'} حصلتِ على نجمة علمية.</div>
+  <div class="info"><h3>المعلومة العلمية</h3><p>${r.info}</p></div>
+  <div class="acts">${nx>-1?`<button class="btn b-main" data-act="room${nx}">الغرفة التالية</button>`:`<button class="btn b-gold" data-act="next">إلى غرفة التحقيق</button>`}<button class="btn b-soft" data-act="lobby">العودة إلى الاستقبال</button></div>`}
+ h+='</div>';$('panel').innerHTML=h}
+function nextRoom(i){for(let k=1;k<=4;k++){const j=(i+k)%4;if(!S.stars[j])return j}return -1}
+function answer(i,k,btn){const r=ROOMS[i],st=S.room[i];if(S.stars[i])return;
+ if(r.opts[k].ok){S.stars[i]=1;st.phase='done';if(allStars())S.done[2]=1;save();sfx.star();const b=btn.getBoundingClientRect();confetti(90,b.left+b.width/2,b.top);btn.classList.add('good');setTimeout(()=>{renderRoom(i);updateHUD()},reduced?0:450);updateHUD()}
+ else{st.wrong++;st.bad.push(k);save();sfx.no();renderRoom(i)}}
+function startInspect(){if(!has3D||typeof G.where!=='number')return;const o=W.rooms[G.where];inspect=o;insMoves=0;
+ setView(o.c,cam.gth,1.2,3.4,1.6,6,false);$('insp').hidden=false;const st=S.room[G.where];$('insReady').hidden=!(st.observed||G.open)||!!S.stars[G.where]||st.phase!=='observe';$('panel').classList.add('dim');layoutView()}
+function endInspect(silent){if(!inspect)return;inspect=null;insSpin=false;$('spinBtn').setAttribute('aria-pressed','false');$('insp').hidden=true;$('panel').classList.remove('dim');layoutView();if(!silent&&typeof G.where==='number')viewFor(G.where,false)}
+
+/* ================= phases ================= */
+let twT=null;
+function setPhase(i){if(i<0||i>=PH.length)return;stopRing();clearInterval(twT);endInspect(true);closeOv();
+ S.phase=i;save();const k=PH[i].k;
+ document.body.classList.toggle('in-hosp',k==='hosp');
+ $('home').hidden=true;$('hud').hidden=false;$('say').hidden=true;$('hint').hidden=true;$('panel').hidden=true;$('insp').hidden=true;$('dpad').hidden=true;
+ if(k==='hosp'){$('ph').hidden=true;G.where='__';go('lobby')}
+ else{show3D(k==='call'||k==='goal'?'exterior':'lobby');const p=$('ph');p.hidden=false;p.className=k==='detect'?'dark':'';renderPhase();p.scrollTop=0;
+  if(k==='call'&&S.call.st==='ring')startRing();if(k==='call'&&S.call.st==='talk')typeText();if(k==='goal'&&!reduced)setTimeout(()=>{const f=document.querySelector('.folder');if(f)f.classList.add('open')},350)}
+ layoutView();updateHUD();if(!$('tOv').hidden)renderTeacher()}
+function markDone(i){if(!S.done[i]){S.done[i]=1;save();updateHUD()}}
+function renderPhase(){const k=PH[S.phase].k;const f={call:renderCall,goal:renderGoal,detect:renderDetect,miss:renderMiss,vault:renderVault,close:renderClose}[k];if(f)$('ph').innerHTML=f()}
+function rerender(){const y=$('ph').scrollTop;renderPhase();$('ph').scrollTop=y}
+
+/* phase 1: call */
+function renderCall(){const c=S.call;let h='<section class="sc">';
+ if(['ring','missed','talk'].includes(c.st)){
+  h+=`<div class="kick">المرحلة ١ · الاتصال الغامض</div><div class="callw"><div class="phone ${c.st==='ring'?'ring':''}" aria-label="هاتف افتراضي"><div class="scr">`;
+  if(c.st==='ring')h+=`<div class="cav">${face('doc')}</div><div class="cn">الدكتورة نور</div><div class="cs">مكالمة فيديو واردة…</div><div class="cbs"><div><button class="cbt no" data-act="decline" aria-label="رفض الاتصال">${IC.phone}</button><span class="cbl">رفض</span></div><div><button class="cbt yes" data-act="accept" aria-label="قبول الاتصال">${IC.phone}</button><span class="cbl">قبول</span></div></div>`;
+  else if(c.st==='missed')h+=`<div class="cav" style="opacity:.6">${face('doc')}</div><div class="cn">مكالمة فائتة</div><div class="cs">من الدكتورة نور</div><button class="btn b-mint" style="margin-top:14px" data-act="redial">معاودة الاتصال</button>`;
+  else h+=`<div class="cav talking" id="talkFace">${face('doc')}</div><div class="cn">الدكتورة نور</div><div class="cs">متصلة الآن</div>`;
+  h+=`</div></div><div>`;
+  if(c.st==='talk')h+=`<div class="tw" aria-live="polite"><b>الدكتورة نور</b><span id="tw"></span></div><div class="center" style="margin-top:14px"><button class="btn b-soft" data-act="skiptw" id="skipTw">أظهري النص كاملًا</button><button class="btn b-main" data-act="tobag" id="toBag" hidden>تابعي</button></div>`;
+  else h+=`<h2 style="font-size:clamp(24px,4vw,32px);font-weight:800;line-height:1.3">هاتف المستشفى يرنّ!</h2><p style="font-size:18px;margin-top:8px">${c.st==='ring'?'من يتصل بنا؟ أجيبي على المكالمة لتعرفي المهمة.':'فاتتكِ المكالمة. يمكنكِ معاودة الاتصال الآن.'}</p>`;
+  h+='</div></div>'}
+ else{h+=`<div class="kick">المرحلة ١ · الحقيبة الطبية الغامضة</div>`;
+  if(c.st==='bag')h+=`<h2>ما الذي يوجد داخل الحقيبة؟</h2><button class="bag" data-act="openbag" aria-label="افتحي الحقيبة الطبية">${IC.bag}</button><p class="wait" style="font-size:16px">اضغطي على الحقيبة الطبية الغامضة</p>`;
+  else{h+=`<div class="items">${[['bottle','عبوة دواء سائل'],['inhaler','جهاز استنشاق'],['powder','عبوة مسحوق'],['iv','حامل السوائل الطبية']].map(([ic,n],i)=>`<div class="item" style="--d:${i*0.15}s">${IC[ic]}<span>${n}</span></div>`).join('')}</div>
+   <h2>ماذا تلاحظين في هذه الأشياء؟</h2><div class="chips" role="group" aria-label="ملاحظاتي">${OBS.map((o,i)=>`<button class="chip" data-act="obs${i}" aria-pressed="${c.obs.includes(i)}">${o}</button>`).join('')}</div><p class="wait">اختاري ما لاحظتِه، وشاركي ملاحظاتكِ بصوتكِ مع زميلاتكِ.</p>`;
+   if(c.st==='vote'||c.vote!==null){h+=`<h2>هل تُعطى جميع الأدوية بالطريقة نفسها؟</h2><div class="vote" role="group" aria-label="التصويت">${['نعم','لا','لست متأكدة'].map((v,i)=>`<button data-act="vote${i}" aria-pressed="${c.vote===i}">${v}</button>`).join('')}</div>`;
+    if(c.vote!==null)h+=`<div class="fb ok" style="text-align:center">توقّعكِ مهم! لن نكشف الإجابة الآن… ادخلي المستشفى الذكي واكتشفي بنفسكِ إن كان توقّعكِ صحيحًا.</div><div class="center"><button class="btn b-main" data-act="next">افتحي ملف المهمة</button></div>`}
+   else h+=`<div class="center"><button class="btn b-main" data-act="tovote">التالي: سؤال التنبؤ</button></div>`}}
+ return h+'</section>'}
+function typeText(){const el=$('tw');if(!el)return;clearInterval(twT);let i=0;const done=()=>{clearInterval(twT);el.textContent=CALL_TXT;const f=$('talkFace');if(f)f.classList.remove('talking');$('toBag').hidden=false;$('skipTw').hidden=true};
+ if(reduced){done();return}twT=setInterval(()=>{i+=2;el.textContent=CALL_TXT.slice(0,i);if(i>=CALL_TXT.length)done()},45)}
+
+/* phase 2: goal */
+function renderGoal(){return `<section class="sc"><div class="kick">المرحلة ٢ · الهدف التعليمي</div><h2>افتحي ملف المهمة الطبي</h2>
+ <div class="folder ${reduced?'open':''}" aria-live="polite"><div class="fback"></div><div class="gcard"><span class="lbl">ملف طبي · سري</span><h3>مهمتنا العلمية اليوم</h3><p>«سأكتشف الطرق المختلفة لإعطاء الأدوية وأميز بينها».</p></div><div class="ffront">ملف المهمة</div></div>
+ <div class="center"><button class="btn b-main" data-act="readygoal">أنا مستعدة للمهمة</button></div></section>`}
+
+/* phase 4: detective */
+const detScene='<svg viewBox="0 0 220 150" aria-hidden="true"><path d="M150 0h20l26 60h-72z" fill="#ffe18a" opacity=".25"/><path d="M152 8l-22 40M168 8l22 40" stroke="#ffd56b" stroke-width="2" opacity=".5"/><path d="M146 20h28l14 28h-56z" fill="#2fb98f"/><path d="M160 0v20" stroke="#8a95a8" stroke-width="4"/><rect x="0" y="112" width="220" height="38" rx="6" fill="#7a5230"/><rect x="0" y="108" width="220" height="10" rx="4" fill="#9c6b40"/><rect x="24" y="84" width="70" height="26" rx="4" fill="#f3dca2" transform="rotate(-6 59 97)"/><rect x="34" y="78" width="70" height="26" rx="4" fill="#fdf6e3" transform="rotate(4 69 91)"/><text x="70" y="96" text-anchor="middle" font-size="12" font-weight="800" fill="#8a5a00" font-family="Cairo,Tahoma">سري</text><g transform="translate(130 64) scale(.7)"><circle cx="26" cy="26" r="17" fill="#cfeefc" fill-opacity=".6" stroke="#e8c070" stroke-width="6"/><path d="M38 38l18 18" stroke="#e8c070" stroke-width="9" stroke-linecap="round"/></g></svg>';
+function renderDetect(){const all=S.det.every(d=>d.ok);let h=`<section class="det"><div class="dhead"><div><div class="kick" style="color:#ffd56b;text-align:start">المرحلة ٤ · غرفة التحقيق العلمية</div><h2>اكتشفي الخطأ العلمي</h2><p>اضغطي على العدسة المكبرة لفحص كل ملف، ثم احكمي: هل المعلومة صحيحة أم غير صحيحة؟</p></div>${detScene}</div><div class="dgrid">`;
+ h+=DET.map((d,i)=>{const s=S.det[i];
+  if(!s.seen)return `<div class="dcard secret"><span class="tag">ملف سري ${AR(String(i+1).padStart(2,'0'))}</span><button class="mag" data-act="dseen${i}" aria-label="افحصي الملف ${AR(i+1)} بالعدسة">${IC.mag}<span>افحصي بالعدسة</span></button></div>`;
+  let c=`<div class="dcard ${s.ok?'solved':''}"><span class="tag">ملف ${AR(String(i+1).padStart(2,'0'))}</span><p class="st">${IC[d.ic]}<span>${d.s}</span></p>`;
+  if(s.ok)c+=`<p class="fb ok" style="font-size:15px">${d.why}</p><span class="stamp" aria-hidden="true">تم التحقق ✓</span>`;
+  else{c+=`<div class="tf"><button class="btn b-mint" data-act="dans${i}t">معلومة صحيحة</button><button class="btn b-soft" data-act="dans${i}f" style="box-shadow:0 0 0 2px #f08a4b inset">معلومة غير صحيحة</button></div>`;if(s.tries)c+=`<p class="fb no" role="alert" style="font-size:15px">فكّري مرة أخرى. ${d.h}</p>`}
+  return c+'</div>'}).join('');
+ h+='</div>';if(all){const ft=S.det.filter(d=>d.tries===0).length;h+=`<div class="fb ok" style="text-align:center;font-size:18px">أحسنتِ أيتها المحققة الصحية! كشفتِ الحقيقة في الملفات الأربعة.</div><div class="center"><button class="btn b-gold" data-act="next">إلى المهمات السرية</button></div>`}
+ return h+'</section>'}
+function detAnswer(i,saysTrue){const d=DET[i],s=S.det[i];if(s.ok)return;if(!!d.ok===saysTrue){s.ok=1;sfx.stamp();setTimeout(()=>sfx.ok(),150);if(S.det.every(x=>x.ok)){markDone(3);setTimeout(()=>confetti(120),300)}}else{s.tries++;sfx.no()}save();rerender()}
+const detFirst=()=>S.det.filter(d=>d.ok&&d.tries===0).length;
+const suggest=()=>{if(!S.det.every(d=>d.ok))return null;const f=detFirst();return f<=2?'g':f===3?'b':'y'};
+
+/* phase 5: missions */
+let MS=null;
+function setupMatch(box){const keys=box==='g'?['liquid','inhaler']:['liquid','inhaler','powder','drip'];MS={box,keys,cards:shuffle(keys.slice()),targets:shuffle(keys.slice()),placed:{},sel:null,checked:false,msg:'',flash:null,att:0}}
+function cube(b){const B_=BOX[b];return `<div class="cubew"><div class="cube" style="--c1:${B_.c1};--c2:${B_.c2};--c3:${B_.c3}"><div class="f f1">${IC[B_.ic]}</div><div class="f f2"></div><div class="f f3"></div></div></div>`}
+function renderMiss(){const m=S.miss;let h='<section class="sc"><div class="kick">المرحلة ٥ · المهمات السرية</div>';
+ if(!m.box){const sg=m.path==='auto'?suggest():null;h+=`<h2>اختاري صندوقكِ السري</h2><p class="wait" style="font-size:16px">${m.path==='auto'?'لكل مستكشفة صندوق واحد فقط. افتحي الصندوق الذي يناسبكِ.':'جهّزت لكِ معلمتكِ صندوقًا خاصًا.'}</p><div class="boxes">`;
+  h+=['g','b','y'].map(b=>{const en=m.path==='auto'||m.path===b;const fl=m.path===b?'اختارته معلمتكِ لكِ':sg===b?'مقترح لكِ':'';return `<button class="bx" data-act="box${b}" ${en?'':'disabled'} aria-label="${BOX[b].n}">${fl?`<span class="flag">${fl}</span>`:''}${cube(b)}<span class="bn">${BOX[b].n}</span></button>`}).join('')+'</div>'}
+ else{const B_=BOX[m.box];h+=`<div class="mhead" style="--mbg:${B_.bg}">${cube(m.box)}<div><span class="lbl">${B_.n}</span><h3>${m.box==='y'?'سؤال المفكّرة الذكية':m.box==='g'?'طابقي الصورتين':'طابقي الصور الأربع'}</h3></div></div>`;
+  if(m.box==='y')h+=renderEQ();else h+=renderMatch();
+  if(m.done)h+=`<div class="center"><button class="btn b-gold" data-act="next">إلى الخزنة الذكية</button></div>`}
+ return h+'</section>'}
+function renderMatch(){if(!MS||MS.box!==S.miss.box)setupMatch(S.miss.box);const placedK=Object.values(MS.placed),n=MS.keys.length,inst=MS.box==='g';let c=0;MS.targets.forEach(t=>{if(MS.placed[t]===t)c++});
+ if(S.miss.done&&!MS.checked&&!inst){MS.keys.forEach(k=>MS.placed[k]=k);MS.checked=true;c=n}
+ if(S.miss.done&&inst)MS.keys.forEach(k=>MS.placed[k]=k);
+ let h=`<p>${inst?'اسحبي كل صورة إلى وصفها، أو اضغطي الصورة ثم اضغطي مكانها. انظري إلى التلميحات المصورة!':'اسحبي كل صورة إلى الوصف المناسب، أو اضغطي الصورة ثم اضغطي مكانها.'}</p>
+ <div class="pool" aria-label="الصور">${MS.cards.filter(k=>!Object.values(MS.placed).includes(k)).map(k=>`<button class="mcard${MS.sel===k?' sel':''}" data-k="${k}" aria-label="صورة ${ROOMS.find(r=>r.key===k).name}" aria-pressed="${MS.sel===k}">${IC[MATCH[k].ic]}</button>`).join('')||'<span class="wait">وُضعت كل الصور.</span>'}</div>
+ <div class="tg">${MS.targets.map(t=>{const k=MS.placed[t];const cls=(MS.checked||inst)&&k?(k===t?' ok':' bad'):'';return `<div class="trow${cls}"><div><p>${MATCH[t].d}</p>${inst&&MATCH[t].hp?`<div class="hintp">${IC[MATCH[t].hp]} تلميح: ${MATCH[t].h}</div>`:''}${MS.checked&&k!==t?`<div class="fix">${IC[MATCH[t].ic]} الصورة الصحيحة</div>`:''}</div><button class="slot${k?' full':''}${MS.sel&&!k?' ready':''}${MS.flash===t?' flash':''}" data-t="${t}" aria-label="${k?'مكان فيه صورة':'ضعي الصورة هنا'}">${k?IC[MATCH[k].ic]:'ضعي الصورة هنا'}</button></div>`}).join('')}</div>`;
+ if(MS.msg)h+=`<p class="fb ${MS.msg.startsWith('أحسنتِ')?'ok':'no'}" role="alert">${MS.msg}</p>`;
+ if(!inst&&!S.miss.done){if(!MS.checked)h+=`<button class="btn b-main" data-act="mcheck" ${placedK.length<n?'disabled':''}>تحقّقي من إجاباتي</button>`;
+  else if(c<n)h+=`<button class="btn b-main" data-act="mfix">صحّحي أخطائي</button>`}
+ return h}
+function renderEQ(){const m=S.miss;return `<p class="q">${EQ.q}</p><p class="wait" style="text-align:start">اختاري التفسير العلمي المناسب بناءً على ما اكتشفتِه في الغرف الأربع.</p><div class="eq">${[0,1,2].map(k=>`<button class="btn ${m.done&&k===EQ.ok?'b-mint':'b-soft'}" data-act="eq${k}" ${m.done?'disabled':''}>${EQ.o[k]}</button>`).join('')}</div>${m.done?`<p class="fb ok">أحسنتِ يا مستكشفة العلوم! ${EQ.ex}</p><p class="pred">ناقشي زميلتكِ: اذكري مثالًا من الغرف يدعم تفسيركِ.</p>`:m.w?'<p class="fb no" role="alert">فكّري مرة أخرى، أنتِ قادرة على اكتشاف الإجابة. تذكّري: هل وصل كل دواء إلى الجسم بالطريقة نفسها؟</p>':''}`}
+function mPlace(k,t){if(MS.checked||S.miss.done)return;const inst=MS.box==='g';
+ if(inst){if(k===t){MS.placed[t]=k;MS.sel=null;MS.msg='';sfx.ok();S.miss.c++;if(Object.keys(MS.placed).length===MS.keys.length)missDone(MS.keys.length)}else{MS.att++;S.miss.w++;MS.sel=null;MS.flash=t;MS.msg='فكّري مرة أخرى، أنتِ قادرة على اكتشاف الإجابة. انظري إلى التلميح المصور بجانب كل وصف.';sfx.no();setTimeout(()=>{MS.flash=null},500)}save();rerender();return}
+ for(const x in MS.placed)if(MS.placed[x]===k)delete MS.placed[x];MS.placed[t]=k;MS.sel=null;sfx.click();rerender()}
+function missDone(score){S.miss.done=true;S.miss.n=MS?MS.keys.length:1;S.miss.res=S.miss.box==='y'?'أجابت إجابة صحيحة':`${AR(score)} / ${AR(S.miss.n)}`;MS&&(MS.msg='أحسنتِ يا مستكشفة العلوم! أكملتِ مهمتكِ السرية.');markDone(4);sfx.ok();confetti(120);save()}
+let drag=null,dragEnd=0;const ghost=$('ghost');
+const phEl=$('ph');
+phEl.addEventListener('pointerdown',e=>{const cd=e.target.closest('.mcard');if(!cd||!MS||MS.checked)return;drag={el:cd,k:cd.dataset.k,x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};try{cd.setPointerCapture(e.pointerId)}catch(_){}});
+phEl.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.moved=true;ghost.innerHTML=IC[MATCH[drag.k].ic];ghost.hidden=false;drag.el.classList.add('dragging')}
+ if(drag.moved){e.preventDefault();if(e.clientY>innerHeight-70)phEl.scrollTop+=14;else if(e.clientY<110)phEl.scrollTop-=14;ghost.style.transform=`translate(${e.clientX-48}px,${e.clientY-48}px)`;document.querySelectorAll('.slot.over').forEach(s=>s.classList.remove('over'));const s=document.elementFromPoint(e.clientX,e.clientY);const sl=s&&s.closest('.slot');if(sl)sl.classList.add('over')}});
+function endDrag(e,cancel){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;ghost.hidden=true;d.el.classList.remove('dragging');
+ if(d.moved){dragEnd=Date.now();document.querySelectorAll('.slot.over').forEach(s=>s.classList.remove('over'));if(!cancel){const s=document.elementFromPoint(e.clientX,e.clientY);const sl=s&&s.closest('.slot');if(sl&&!MS.placed[sl.dataset.t])mPlace(d.k,sl.dataset.t);else if(sl&&MS.box!=='g')mPlace(d.k,sl.dataset.t)}}}
+phEl.addEventListener('pointerup',e=>endDrag(e,false));phEl.addEventListener('pointercancel',e=>endDrag(e,true));
+phEl.addEventListener('click',e=>{if(!MS||S.phase<0||PH[S.phase].k!=='miss')return;if(Date.now()-dragEnd<350)return;const cd=e.target.closest('.mcard');if(cd){MS.sel=MS.sel===cd.dataset.k?null:cd.dataset.k;sfx.click();rerender();return}
+ const sl=e.target.closest('.slot');if(sl&&!MS.checked&&!S.miss.done){const t=sl.dataset.t;if(MS.sel)mPlace(MS.sel,t);else if(MS.placed[t]&&MS.box!=='g'){delete MS.placed[t];sfx.click();rerender()}}});
+
+/* phase 6: vault */
+function renderVault(){const v=S.vault;let h=`<section class="sc"><div class="kick">المرحلة ٦ · الغرفة السرية</div><h2>تحدي فتح الخزنة الذكية</h2><div class="vw"><div class="vault" aria-label="خزنة بثلاثة أقفال، مفتوح منها ${AR(v.locks.filter(Boolean).length)}"><div class="vbox ${v.open?'open':''}"><div class="vin">${IC.star}</div><div class="vside"></div><div class="vtop"></div><div class="vdoor"><div class="locks">${v.locks.map(l=>`<span class="lk ${l?'on':''}">${l?IC.unlock:IC.lock}</span>`).join('')}</div><div class="wheel"></div></div></div></div><div class="vq">`;
+ if(!v.open){const q=VQ[v.q];h+=`<span class="lbl">القفل ${AR(v.q+1)} من ٣ · خذي وقتكِ، لا يوجد عدّاد</span>${q.pic?`<div class="qpic">${IC[q.pic]}<p class="q">${q.q}</p></div>`:`<p class="q">${q.q}</p>`}<div class="opts vopts">${q.o.map((o,k)=>`<button class="opt" data-act="vans${k}" aria-label="${o.t}">${IC[o.ic]}<span>${o.t}</span></button>`).join('')}</div>`;
+  if(v.tries[v.q])h+=`<p class="fb no" role="alert">فكّري مرة أخرى، أنتِ قادرة على اكتشاف الإجابة. ${q.h}</p>`}
+ else{const ft=v.tries.filter(t=>t===0).length;h+=`<p class="fb ok" style="font-size:18px">انفتحت الخزنة! حصلتِ على النجمة الذهبية الكبرى.</p><div class="cert"><h3>شهادة إنجاز</h3><p>فتحت المستكشفة الصحية الصغيرة الخزنة الذكية، وميّزت بين الطرق المختلفة لإعطاء الأدوية.</p></div><div class="center"><button class="btn b-gold" data-act="next">إلى الختام</button></div>`}
+ return h+'</div></div></section>'}
+function vAnswer(k){const v=S.vault;if(v.open)return;const q=VQ[v.q];
+ if(q.o[k].ok){v.locks[v.q]=1;sfx.unlock();if(v.q<2){v.q++}else{v.open=true;markDone(5);setTimeout(()=>{sfx.star();confetti(160)},reduced?0:1300)}}else{v.tries[v.q]++;sfx.no()}
+ save();rerender();if(v.open&&!reduced){const b=document.querySelector('.vbox');if(b){b.classList.remove('open');requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('open')))}}}
+
+/* phase 7: close */
+function renderClose(){return `<section class="sc"><div class="kick">المرحلة ٧ · الختام</div>
+ <div class="bub"><span class="av">${face('doc')}</span><p><b>الدكتورة نور:</b> رائع يا مستكشفة! قبل أن نودّعكِ، لخّصي لنا بصوتكِ: ما الطرق المختلفة لإعطاء الأدوية التي اكتشفتِها اليوم؟</p></div>
+ <h2>خريطتي الذهنية</h2>
+ <div class="mm"><svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 50L17 25M50 50L17 75M50 50L83 25M50 50L83 75" stroke="#c9dceb" stroke-width=".8" fill="none" vector-effect="non-scaling-stroke" style="stroke-width:4px"/></svg>
+ ${ROOMS.map((r,i)=>`<div class="mmn" style="--rc:${r.color};--rs:${r.soft};grid-column:${i<2?1:3};grid-row:${i%2+1}">${IC[r.icon]}<div><b>${r.name}</b><span>${r.route}</span></div></div>`).join('')}
+ <div class="mmc">طرق إعطاء الأدوية</div></div>
+ <p class="warn" role="note">الأدوية لا تُستخدم إلا بتوجيه المختص وإشراف شخص بالغ مسؤول.</p>
+ <div class="hw"><span class="lbl">الواجب المنزلي</span><h3>سفيرتي الصحية الصغيرة</h3><p>صمّمي بطاقة توعوية لأسرتكِ أو صديقاتكِ، تتضمن رسالة عن أهمية الاستخدام الآمن للأدوية بإشراف شخص بالغ مسؤول وتوجيه المختص.</p><ul><li>عنوان جميل ورسالة قصيرة وواضحة.</li><li>رسم أو صورة لشكل من أشكال الأدوية.</li><li>عبارة تذكّر بإشراف الشخص البالغ وتوجيه المختص.</li></ul></div>
+ <div class="center"><button class="btn b-gold" data-act="achieve">شاهدي إنجازكِ</button></div></section>`}
+function achieve(){markDone(6);const st=S.stars.filter(Boolean).length,ft=S.vault.tries.filter(t=>t===0).length,dn=S.done.filter(Boolean).length;
+ $('finB').innerHTML=`<div class="fin" style="display:grid;gap:16px">${S.vault.open?IC.star.replace('<svg','<svg class="bigstar"'):''}<h1>تهانينا! لقد أصبحتِ مستكشفة صحية صغيرة.</h1>
+ <div class="kpis"><div class="kpi"><b>${AR(dn)} / ٧</b><span>المحطات المكتملة</span></div><div class="kpi"><b>${AR(st)} / ٤${S.vault.open?' + ★':''}</b><span>النجوم المكتسبة${S.vault.open?' والنجمة الذهبية':''}</span></div><div class="kpi"><b>${S.vault.open?AR(3)+' / ٣':AR(S.vault.locks.filter(Boolean).length)+' / ٣'}</b><span>أقفال الخزنة (التقويم الختامي)</span></div></div>
+ <div class="cert"><h3>شهادة المستكشفة الصحية الصغيرة</h3><p>أكملت المستكشفة الصغيرة مهمة «المستشفى الذكي» في درس العقاقير كأدوية، وميّزت بين الطرق المختلفة لإعطاء الأدوية.</p><div class="bdg"><span>ملاحِظة السوائل</span><span>صديقة الرئتين</span><span>المقارِنة الذكية</span><span>صديقة الطاقم الطبي</span>${S.done[3]?'<span>المحققة الصحية</span>':''}${S.vault.open?'<span>فاتحة الخزنة</span>':''}</div><p class="wait" style="margin-top:8px">${new Date().toLocaleDateString('ar-OM',{year:'numeric',month:'long',day:'numeric'})}</p></div>
+ <p class="warn">الأدوية لا تُستخدم إلا بتوجيه المختص وإشراف شخص بالغ مسؤول.</p>
+ <div class="acts"><button class="btn b-main" data-act="replay">أعيدي الرحلة</button><button class="btn b-soft" data-act="close">العودة إلى الختام</button></div></div>`;
+ openOv('finOv');sfx.ok();confetti(200);setTimeout(()=>confetti(120,innerWidth*0.25,innerHeight*0.3),500);setTimeout(()=>confetti(120,innerWidth*0.75,innerHeight*0.3),900)}
+
+/* ================= HUD ================= */
+function updateHUD(){const p=S.phase;
+ $('steps').innerHTML=PH.map((x,i)=>`<li class="${i===p?'cur':S.done[i]?'done':''}" title="${x.n}" ${i===p?'aria-current="step"':''}>${S.done[i]&&i!==p?'✓':AR(i+1)}</li>`).join('');
+ $('stname').textContent=p>=0?PH[p].n:'';
+ $('stars').innerHTML=S.stars.map((s,i)=>`<span aria-label="${ROOMS[i].name}: ${s?'نجمة':'لم تكتمل'}">${s?IC.star:IC.star0}</span>`).join('');
+ $('jmap').innerHTML=PH.map((x,i)=>`<li class="${S.done[i]?'done':i===p?'cur':''}"><b>${S.done[i]?'✓':AR(i+1)}</b>${x.n}</li>`).join('');
+ const started=S.phase>=0;$('stBtn').textContent=started?'متابعة الرحلة':'دخول الطالبة';$('newBtn').hidden=!started;
+ if(!$('mapOv').hidden)renderMap();updTimers()}
+
+/* ================= timers ================= */
+const fmt=ms=>{const neg=ms<0;let s=Math.round(Math.abs(ms)/1000);const t=AR(Math.floor(s/60))+':'+AR(String(s%60).padStart(2,'0'));return (neg?'+':'')+t};
+function updTimers(){const p=S.phase;const ch=$('tchip');if(p<0||(!TM.run&&TM.total===0)){ch.hidden=true}else{const pr=PH[p].t*1000-TM.pt[p];ch.hidden=false;ch.textContent=`${TM.run?'':'⏸ '}المرحلة ${fmt(pr)} · الحصة ${fmt(900000-TM.total)}`;ch.classList.toggle('over',pr<0)}
+ const a=$('clkT'),b=$('clkP');if(a){a.textContent=fmt(900000-TM.total);a.parentElement.classList.toggle('over',TM.total>900000)}if(b&&p>=0){const pr=PH[p].t*1000-TM.pt[p];b.textContent=fmt(pr);b.parentElement.classList.toggle('over',pr<0);$('clkPn').textContent='المرحلة الحالية: '+PH[p].n}
+ const rb=$('runBtn');if(rb)rb.textContent=TM.run?'إيقاف المؤقت':'بدء المؤقت'}
+let saveTick=0;
+setInterval(()=>{const now=Date.now();if(TM.run){const d=now-TM.last;TM.total+=d;if(S.phase>=0)TM.pt[S.phase]+=d;if(++saveTick%10===0)save()}TM.last=now;updTimers()},500);
+
+/* ================= overlays ================= */
+let lastFocus=null;
+function openOv(id){lastFocus=document.activeElement;document.querySelectorAll('.ov').forEach(o=>{if(o.id!==id)o.hidden=true});$(id).hidden=false;const f=$(id).querySelector('button');if(f)f.focus({preventScroll:true})}
+function closeOv(){let any=false;document.querySelectorAll('.ov').forEach(o=>{if(!o.hidden){o.hidden=true;any=true}});if(any&&lastFocus&&lastFocus.focus&&document.contains(lastFocus))lastFocus.focus({preventScroll:true});return any}
+
+/* ================= teacher ================= */
+let confirmReset=false,printMsg='';
+const TABS=[['ctrl','التحكم بالحصة'],['guide','دليل المعلمة'],['prep','التحضير التربوي'],['prog','متابعة التقدم']];
+function renderTeacher(){$('tTabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-act="tab-${k}" aria-selected="${G.tab===k}">${n}</button>`).join('');
+ const sw=(k,l)=>`<div class="sw"><span>${l}</span><button class="tog" data-act="t-${k}" aria-pressed="${!!G[k]}" aria-label="${l}"></button></div>`;let h='';
+ if(G.tab==='ctrl'){const sg=suggest();
+  h+=`<div class="clocks"><div class="clock"><span>زمن الحصة المتبقي (١٥ دقيقة)</span><b id="clkT"></b></div><div class="clock"><span id="clkPn">المرحلة الحالية</span><b id="clkP">—</b></div></div>
+  <div class="tgo"><button class="btn b-main" data-act="t-run" id="runBtn">بدء المؤقت</button><button class="btn b-soft" data-act="t-zero">تصفير المؤقت</button><button class="btn b-soft" data-act="prev" ${S.phase<=0?'disabled':''}>المرحلة السابقة</button><button class="btn b-soft" data-act="next" ${S.phase>=6?'disabled':''}>المرحلة التالية</button></div>
+  <div class="tsec"><h3>الانتقال إلى أي مرحلة</h3><div class="plist">${PH.map((x,i)=>`<button data-act="ph${i}" aria-current="${S.phase===i}"><i>${S.done[i]?'✓':AR(i+1)}</i><span>${x.n}</span><small>${fmt(x.t*1000)}</small></button>`).join('')}</div></div>
+  <div class="tsec"><h3>فتح غرفة مباشرة</h3><div class="tgo"><button class="btn b-soft" data-act="lobby">الاستقبال</button>${ROOMS.map((r,i)=>`<button class="btn b-soft" data-act="room${i}">${AR(i+1)}. ${r.name}</button>`).join('')}</div></div>
+  <div class="tsec"><h3>مسار المهمات السرية (لا يظهر للطالبات)</h3><p class="wait" style="text-align:start;margin-bottom:8px">${sg?`نتيجة التقويم التكويني: ${AR(detFirst())} / ٤ من المحاولة الأولى · المسار المقترح: ${PATHN[sg]}`:'يظهر الاقتراح بعد إكمال «المحققة الصحية».'}</p><div class="tgo">${Object.keys(PATHN).map(k=>`<button class="btn b-soft" data-act="path-${k}" aria-pressed="${S.miss.path===k}">${PATHN[k]}</button>`).join('')}</div>${S.miss.box?'<p class="wait" style="text-align:start;margin-top:8px">فتحت الطالبة صندوقها. لتغيير المسار أعيدي ضبط المهمة.</p><div class="tgo"><button class="btn b-soft" data-act="t-missreset">إعادة ضبط المهمة السرية</button></div>':''}</div>
+  ${sw('open','فتح جميع الأنشطة دون انتظار (وضع العرض الصفي)')}${sw('sound','الأصوات')}
+  <div class="tgo"><button class="btn b-soft" data-act="fs">ملء الشاشة</button><button class="btn b-soft" data-act="t-home">الصفحة الرئيسية</button><button class="btn b-soft" data-act="t-reset">${confirmReset?'اضغطي مرة أخرى للتأكيد':'إعادة ضبط جميع الأنشطة'}</button></div>`}
+ else if(G.tab==='guide'){const g=GUIDE[G.gsel],p=PH[G.gsel];
+  h+=`<div class="tgo">${PH.map((x,i)=>`<button class="btn b-soft" data-act="gsel${i}" aria-pressed="${G.gsel===i}">${AR(i+1)}. ${x.n}</button>`).join('')}</div>
+  <div class="gd"><div class="w2"><b>النص المقترح الذي تقوله المعلمة</b>«${g.say}»</div><div class="w2"><b>الأسئلة التي تطرحها</b>${g.ask}</div><div class="w2"><b>الإجابات المتوقعة</b>${g.expect}</div><div><b>دور المعلمة</b>${g.tr}</div><div><b>دور الطالبة</b>${g.sr}</div><div><b>الاستراتيجية المستخدمة</b>${g.st}</div><div><b>عملية العلم المستهدفة</b>${g.pr}</div><div><b>الزمن المحدد</b>${fmt(p.t*1000)} دقيقة</div><div><b>الانتقال</b><button class="btn b-soft" style="min-height:40px;margin-top:4px" data-act="ph${G.gsel}">افتحي هذه المرحلة</button></div></div>`}
+ else if(G.tab==='prep'){h+=`<div class="tgo"><button class="btn b-pur" data-act="t-print">طباعة خطة الحصة</button><button class="btn b-soft" data-act="t-copy">نسخ خطة الحصة</button></div>${printMsg?`<p class="wait" style="text-align:start">${printMsg}</p>`:''}
+  <div class="tsec"><h3>التوزيع الزمني (١٥ دقيقة)</h3><table class="rs"><tbody>${PH.map(x=>`<tr><td>${x.n}</td><td>${fmt(x.t*1000)}</td></tr>`).join('')}<tr><td><b>الإجمالي</b></td><td>١٥:٠٠</td></tr></tbody></table></div>
+  ${PREP.map(([t,d])=>`<div class="tsec"><h3>${t}</h3><p>${d}</p></div>`).join('')}`}
+ else{const rw=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;const vote=S.call.vote===null?'—':['نعم','لا','لست متأكدة'][S.call.vote];
+  const roomW=S.room.reduce((a,r)=>a+r.wrong,0),detW=S.det.reduce((a,d)=>a+d.tries,0),vW=S.vault.tries.reduce((a,b)=>a+b,0);
+  const corr=S.stars.filter(Boolean).length+S.det.filter(d=>d.ok).length+S.vault.locks.filter(Boolean).length+(S.miss.box==='y'&&S.miss.done?1:S.miss.box&&S.miss.box!=='y'?S.miss.c||(S.miss.done?S.miss.n:0):0);
+  h+=`<p class="wait" style="text-align:start">النتائج التالية من هذا الجهاز فقط، ولا تُرسل أي بيانات ولا تُتابع أجهزة الطالبات الأخرى.</p>
+  <div class="kpis"><div class="kpi"><b>${AR(S.done.filter(Boolean).length)} / ٧</b><span>المراحل المكتملة</span></div><div class="kpi"><b>${AR(corr)}</b><span>إجابات صحيحة</span></div><div class="kpi"><b>${AR(roomW+detW+vW+S.miss.w)}</b><span>محاولات خاطئة</span></div></div>
+  <table class="rs"><tbody>${rw('التنبؤ (هل تُعطى جميع الأدوية بالطريقة نفسها؟)',vote)}${rw('ملاحظات التمهيد المختارة',S.call.obs.length?S.call.obs.map(i=>OBS[i]).join('، '):'—')}
+  ${ROOMS.map((r,i)=>rw('غرفة '+r.name,(S.stars[i]?'★ نجمة':'لم تكتمل')+' · أخطاء: '+AR(S.room[i].wrong))).join('')}
+  ${rw('المحققة الصحية: صحيحة من المحاولة الأولى',AR(detFirst())+' / ٤ · أخطاء: '+AR(detW))}
+  ${rw('المهمة السرية',S.miss.box?BOX[S.miss.box].n+' · '+(S.miss.done?S.miss.res:'قيد التنفيذ')+' · أخطاء: '+AR(S.miss.w):'لم تُفتح')}
+  ${rw('الخزنة الذكية: أقفال مفتوحة',AR(S.vault.locks.filter(Boolean).length)+' / ٣ · من المحاولة الأولى: '+AR(S.vault.locks.filter((l,i)=>l&&S.vault.tries[i]===0).length)+' · أخطاء: '+AR(vW))}</tbody></table>`}
+ $('tB').innerHTML=h;updTimers()}
+function planHTML(){return `<h1 style="font-family:Cairo,Tahoma;font-size:22pt">خطة الحصة: المستشفى الذكي – مهمة المستكشفة الصحية الصغيرة</h1><p>العلوم · الصف الرابع · الفصل الأول · وحدة الإنسان والحيوان · درس العقاقير كأدوية · كتاب الطالب ص ٣٠–٣١ · تدريس مصغر أونلاين · ١٥ دقيقة</p>
+ ${PREP.map(([t,d])=>`<h3>${t}</h3><p>${d}</p>`).join('')}
+ <h2>سير الحصة</h2><table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-size:10.5pt"><thead><tr><th>المرحلة</th><th>الزمن</th><th>ما تقوله المعلمة</th><th>الأسئلة</th><th>الإجابات المتوقعة</th><th>دور المعلمة</th><th>دور الطالبة</th><th>الاستراتيجية</th><th>عمليات العلم</th></tr></thead><tbody>${PH.map((p,i)=>{const g=GUIDE[i];return `<tr><td>${p.n}</td><td>${fmt(p.t*1000)}</td><td>${g.say}</td><td>${g.ask}</td><td>${g.expect}</td><td>${g.tr}</td><td>${g.sr}</td><td>${g.st}</td><td>${g.pr}</td></tr>`}).join('')}</tbody></table>`}
+
+/* ================= reset ================= */
+function resetAll(){S=fresh();MS=null;TM.total=0;TM.pt=PH.map(()=>0);TM.run=false;save();closeOv();endInspect(true);stopRing();
+ ['ph','panel','say','hint','insp','dpad','hud'].forEach(id=>$(id).hidden=true);$('home').hidden=false;document.body.classList.remove('in-hosp');show3D('exterior');updateHUD()}
+
+/* ================= events ================= */
+function setSound(v){G.sound=v;$('sndBtn').setAttribute('aria-pressed',v);const w=document.querySelector('#sndBtn .w1');if(w)w.style.display=v?'':'none';if(!v)stopRing();else if(S.phase===0&&S.call.st==='ring'&&!$('ph').hidden)startRing()}
+function setFree(v){G.free=v;$('modeBtn').setAttribute('aria-pressed',v);if(!has3D)return;explorer.visible=v&&G.where==='lobby';$('dpad').hidden=!(v&&G.where==='lobby');$('hint').hidden=true;if(G.where==='lobby')viewFor('lobby',false);
+ if(v&&G.where==='lobby'){$('hint').textContent='تحرّكي بالأسهم أو الأزرار، واقتربي من أي باب.';$('hint').hidden=false}}
+function fullscreen(){const d=document.documentElement;try{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const f=d.requestFullscreen||d.webkitRequestFullscreen;const p=f&&f.call(d);if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
+function doAct(a,el){if(!a)return;let m;
+ if((m=a.match(/^room(\d)$/))){closeOv();if(S.phase!==2){setPhase(2);setTimeout(()=>go(+m[1]),500)}else go(+m[1]);return}
+ if((m=a.match(/^ph(\d)$/))){setPhase(+m[1]);return}
+ if((m=a.match(/^gsel(\d)$/))){G.gsel=+m[1];renderTeacher();return}
+ if((m=a.match(/^tab-(\w+)$/))){G.tab=m[1];printMsg='';renderTeacher();return}
+ if((m=a.match(/^path-(\w+)$/))){S.miss.path=m[1];save();renderTeacher();if(PH[S.phase]&&PH[S.phase].k==='miss')rerender();return}
+ if((m=a.match(/^obs(\d)$/))){const c=S.call.obs,i=+m[1];const j=c.indexOf(i);if(j>-1)c.splice(j,1);else c.push(i);sfx.click();save();rerender();return}
+ if((m=a.match(/^vote(\d)$/))){S.call.vote=+m[1];S.call.st='vote';markDone(0);sfx.ok();save();rerender();return}
+ if((m=a.match(/^dseen(\d)$/))){S.det[+m[1]].seen=1;sfx.click();save();rerender();return}
+ if((m=a.match(/^dans(\d)([tf])$/))){detAnswer(+m[1],m[2]==='t');return}
+ if((m=a.match(/^box([gby])$/))){S.miss.box=m[1];MS=null;sfx.door();save();const b=el;b.classList.add('open');setTimeout(()=>rerender(),reduced?0:650);return}
+ if((m=a.match(/^eq(\d)$/))){if(+m[1]===EQ.ok){S.miss.c=1;missDone(1)}else{S.miss.w++;sfx.no();save()}rerender();return}
+ if((m=a.match(/^vans(\d)$/))){vAnswer(+m[1]);return}
+ switch(a){
+ case'student':ac();if(S.phase<0){TM.run=true;TM.last=Date.now();setPhase(0)}else setPhase(S.phase);break;
+ case'newtrip':resetAll();ac();TM.run=true;TM.last=Date.now();setPhase(0);break;
+ case'teacher':renderTeacher();openOv('tOv');break;
+ case'close':closeOv();break;
+ case'closeSay':$('say').hidden=true;if(!has3D&&G.where==='lobby'&&S.phase===2)openMap();break;
+ case'sound':setSound(!G.sound);if(G.sound)sfx.click();break;
+ case't-sound':setSound(!G.sound);renderTeacher();break;
+ case't-open':G.open=!G.open;renderTeacher();if(typeof G.where==='number'&&S.phase===2)renderRoom(G.where);break;
+ case't-run':TM.run=!TM.run;TM.last=Date.now();save();updTimers();break;
+ case't-zero':TM.total=0;TM.pt=PH.map(()=>0);save();updTimers();break;
+ case't-home':closeOv();stopRing();['ph','panel','say','hint','insp','dpad','hud'].forEach(id=>$(id).hidden=true);document.body.classList.remove('in-hosp');$('home').hidden=false;show3D('exterior');updateHUD();break;
+ case't-missreset':S.miss=Object.assign(S.miss,{box:null,done:false,res:'',w:0,c:0,n:0});MS=null;S.done[4]=0;save();renderTeacher();if(PH[S.phase]&&PH[S.phase].k==='miss')rerender();break;
+ case't-reset':if(!confirmReset){confirmReset=true;renderTeacher();setTimeout(()=>{confirmReset=false;if(!$('tOv').hidden&&G.tab==='ctrl')renderTeacher()},4000)}else{confirmReset=false;resetAll()}break;
+ case't-print':$('print').innerHTML=planHTML();printMsg='';try{window.print()}catch(e){}printMsg='إن لم تظهر نافذة الطباعة فأنتِ داخل معاينة لا تسمح بالطباعة: افتحي الموقع من رابطه المنشور (مثل GitHub Pages) واضغطي الزر مرة أخرى، أو استخدمي «نسخ خطة الحصة».';renderTeacher();break;
+ case't-copy':{$('print').innerHTML=planHTML();const t=$('print').innerText;const ok=()=>{printMsg='نُسخت خطة الحصة. الصقيها في مستند Word أو Google Docs.';renderTeacher()};try{navigator.clipboard.writeText(t).then(ok,()=>{printMsg='تعذّر النسخ في هذه المعاينة. افتحي الموقع من رابطه المنشور.';renderTeacher()})}catch(e){printMsg='تعذّر النسخ في هذه المعاينة.';renderTeacher()}break}
+ case'fs':fullscreen();break;
+ case'next':closeOv();$('say').hidden=true;if(S.phase===2&&!allStars()&&!G.open){speak(`اجمعي النجوم الأربع أولًا. معكِ الآن ${AR(S.stars.filter(Boolean).length)} من ٤.`,[{t:'افتحي الخريطة',a:'map'},{t:'حسنًا',a:'closeSay'}]);break}setPhase(Math.min(6,S.phase+1));break;
+ case'prev':setPhase(Math.max(0,S.phase-1));break;
+ case'map':$('say').hidden=true;openMap();break;
+ case'lobby':closeOv();if(S.phase!==2)setPhase(2);else go('lobby');break;
+ case'cam':if(inspect)endInspect();viewFor(G.where,false);break;
+ case'mode':setFree(!G.free);break;
+ case'accept':stopRing();S.call.st='talk';save();rerender();typeText();sfx.click();break;
+ case'decline':stopRing();S.call.st='missed';save();rerender();sfx.no();break;
+ case'redial':S.call.st='talk';save();rerender();typeText();sfx.click();break;
+ case'skiptw':clearInterval(twT);$('tw').textContent=CALL_TXT;const f=$('talkFace');if(f)f.classList.remove('talking');$('toBag').hidden=false;$('skipTw').hidden=true;break;
+ case'tobag':clearInterval(twT);S.call.st='bag';save();rerender();break;
+ case'openbag':sfx.star();S.call.st='items';save();rerender();break;
+ case'tovote':S.call.st='vote';save();rerender();const vt=document.querySelector('.vote');if(vt)vt.scrollIntoView({block:'center',behavior:reduced?'auto':'smooth'});break;
+ case'readygoal':markDone(1);sfx.ok();setPhase(2);break;
+ case'inspect':startInspect();break;
+ case'endinsp':endInspect();break;
+ case'zin':cam.gr=Math.max(cam.rmin,cam.gr*0.8);break;
+ case'zout':cam.gr=Math.min(cam.rmax,cam.gr*1.25);break;
+ case'spin':insSpin=!insSpin;el.setAttribute('aria-pressed',insSpin);break;
+ case'ready':S.room[G.where].phase='question';save();endInspect();renderRoom(G.where);sfx.click();break;
+ case'opt':answer(G.where,+el.dataset.k,el);break;
+ case'mcheck':{MS.checked=true;let c=0;MS.targets.forEach(t=>{if(MS.placed[t]===t)c++});if(c===MS.keys.length){S.miss.c=c;missDone(c)}else{S.miss.w+=MS.keys.length-c;MS.msg=`طابقتِ ${AR(c)} من ${AR(MS.keys.length)}. راجعي الأماكن البرتقالية ثم صحّحيها.`;sfx.no();save()}rerender();break}
+ case'mfix':MS.checked=false;MS.msg='';for(const t in MS.placed)if(MS.placed[t]!==t)delete MS.placed[t];rerender();break;
+ case'achieve':achieve();break;
+ case'replay':resetAll();ac();TM.run=true;TM.last=Date.now();setPhase(0);break;
+ case'enter':if(nearAct)runAction(nearAct);break}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)doAct(b.dataset.act,b)});
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeOv()}));
+const KM={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'};
+addEventListener('keydown',e=>{const k=e.key;
+ if(k==='Escape'){if(closeOv())return;if(!$('say').hidden){$('say').hidden=true;return}if(inspect){endInspect();return}if(typeof G.where==='number'&&S.phase===2)go('lobby');return}
+ const ovOpen=[...document.querySelectorAll('.ov')].some(o=>!o.hidden);
+ if(!ovOpen&&S.phase===2){if(/^[1-4]$/.test(k)){go(+k-1);return}if(k==='m'||k==='M'){openMap();return}}
+ const mv=KM[k];if(mv&&G.free&&G.where==='lobby'&&S.phase===2&&!ovOpen){keys[mv]=true;e.preventDefault()}
+ if(k==='Enter'&&G.free&&G.where==='lobby'&&nearAct&&!ovOpen&&!(e.target.closest&&e.target.closest('button')))runAction(nearAct)});
+addEventListener('keyup',e=>{const mv=KM[e.key];if(mv)keys[mv]=false});
+$('dpad').querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;try{b.setPointerCapture(e.pointerId)}catch(_){}});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>keys[k]=false))});
+addEventListener('blur',()=>{keys={}});
+
+/* ================= 3D interaction ================= */
+let nearAct=null;
+function runAction(a){if(!a)return;sfx.click();
+ if(a.type==='room')go(a.i);else if(a.type==='doctor')speak(allStars()?'رائع! جمعتِ النجوم الأربع. حان وقت غرفة التحقيق!':'زوري الغرف الأربع في الممر، ولاحظي المجسمات، واجمعي أربع نجوم علمية.',allStars()?[{t:'إلى غرفة التحقيق',a:'next'}]:[{t:'تابعي',a:'closeSay'},{t:'افتحي الخريطة',a:'map'}]);
+ else if(a.type==='inspect'){if(!inspect)startInspect();else insMoves+=40}}
+function pick(x,y){const r=W.renderer.domElement.getBoundingClientRect();W.ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);W.ray.setFromCamera(W.ndc,W.camera);
+ const vis=clickables.filter(o=>{let p=o;while(p){if(!p.visible)return false;p=p.parent}return true});const hits=W.ray.intersectObjects(vis,true);
+ for(const h of hits){let o=h.object;while(o&&!o.userData.action)o=o.parent;if(o)return o}return null}
+function bind3D(){const el=W.renderer.domElement,pts=new Map();let downAt=null,pinch=0,lastHover=0;
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1)downAt={x:e.clientX,y:e.clientY,t:Date.now(),moved:0};if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);downAt=null}});
+ el.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);
+  if(!p){if(e.pointerType==='mouse'&&S.phase===2&&Date.now()-lastHover>80){lastHover=Date.now();const o=pick(e.clientX,e.clientY);el.style.cursor=o?'pointer':'grab';const tp=$('tip');if(o&&o.userData.tip){tp.textContent=o.userData.tip;tp.hidden=false;tp.style.left=Math.min(innerWidth-tp.offsetWidth-8,e.clientX+14)+'px';tp.style.top=(e.clientY+18)+'px'}else tp.hidden=true}return}
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch>0)cam.gr=Math.min(cam.rmax,Math.max(cam.rmin,cam.gr*pinch/d));pinch=d;return}
+  if(downAt)downAt.moved+=Math.abs(dx)+Math.abs(dy);
+  if(inspect){inspect.ins.rotation.y+=dx*0.012;inspect.ins.rotation.x=Math.max(-0.7,Math.min(0.7,inspect.ins.rotation.x+dy*0.008));insMoves+=Math.abs(dx)+Math.abs(dy);if(insMoves>120&&typeof G.where==='number')markObserved(G.where)}
+  else{cam.gth-=dx*0.006;cam.gph=Math.max(0.35,Math.min(1.42,cam.gph-dy*0.005))}});
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(downAt&&pts.size===0){if(downAt.moved<10&&Date.now()-downAt.t<600&&S.phase===2){const o=pick(e.clientX,e.clientY);if(o)runAction(o.userData.action)}downAt=null}};
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);downAt=null;pinch=0});
+ el.addEventListener('pointerleave',()=>{$('tip').hidden=true});
+ el.addEventListener('wheel',e=>{e.preventDefault();cam.gr=Math.min(cam.rmax,Math.max(cam.rmin,cam.gr*(1+Math.sign(e.deltaY)*0.1)))},{passive:false})}
+function layoutView(){if(!has3D)return;const w=innerWidth,h=innerHeight;W.renderer.setSize(w,h,false);W.camera.aspect=w/h;
+ const pv=!$('panel').hidden&&!(inspect&&w<=700);let ox=0,oy=0;if(pv){if(w>700)ox=($('panel').offsetWidth+16)/2;else oy=Math.min(h*0.26,$('panel').offsetHeight/2)}
+ if(ox||oy)W.camera.setViewOffset(w,h,ox,oy,w,h);else W.camera.clearViewOffset();W.camera.updateProjectionMatrix()}
+addEventListener('resize',()=>layoutView());
+let lt=performance.now(),tick=0,frame=0;
+function loop(now){requestAnimationFrame(loop);if(document.hidden)return;const dt=Math.min(0.05,(now-lt)/1000);lt=now;tick+=dt;frame++;
+ const bgOnly=!$('ph').hidden&&S.phase>=3;if(bgOnly&&frame%4)return;
+ if(G.where==='exterior')cam.gth+=dt*0.07;
+ if(inspect&&insSpin)inspect.ins.rotation.y+=dt*0.9;
+ if(G.where==='lobby'&&G.free&&S.phase===2){let mx=0,mz=0;if(keys.up)mz-=1;if(keys.down)mz+=1;if(keys.left)mx-=1;if(keys.right)mx+=1;
+  if(mx||mz){const s=Math.sin(cam.th),c=Math.cos(cam.th);const vx=mx*c+mz*s,vz=-mx*s+mz*c;const l=Math.hypot(vx,vz);let nx=ex.x+vx/l*4*dt,nz=ex.z+vz/l*4*dt;
+   nx=Math.max(-9.2,Math.min(9.2,nx));nz=Math.max(-6.1,Math.min(6.2,nz));
+   const blocked=(nx>3.2&&nx<8&&nz>0.6&&nz<3.3)||(nx>-7.6&&nx<-3.6&&nz>0.4&&nz<3.3)||(nz>-4.35&&nz<-3.65&&Math.abs(nx)>1.5);if(blocked){nx=ex.x;nz=ex.z}
+   ex.x=nx;ex.z=nz;ex.a=Math.atan2(vx,vz);cam.gt.set(ex.x,1.2,ex.z)}
+  explorer.position.set(ex.x,Math.abs(Math.sin(tick*8))*(keys.up||keys.down||keys.left||keys.right?0.06:0),ex.z);explorer.rotation.y+=(ex.a-explorer.rotation.y)*0.2;
+  const pts=[...[5.6,1.9,-1.9,-5.6].map((x,i)=>({x,z:-5.6,a:{type:'room',i},n:ROOMS[i].name})),{x:-5.6,z:3.6,a:{type:'doctor'},n:'الدكتورة نور'}];
+  let best=null,bd=2.2;for(const p of pts){const d=Math.hypot(p.x-ex.x,p.z-ex.z);if(d<bd){bd=d;best=p}}
+  const na=best?best.a:null;if(na!==nearAct){nearAct=na;$('hint').hidden=false;$('hint').textContent=best?`اضغطي Enter أو «ادخلي»: ${best.n}`:'تحرّكي بالأسهم أو الأزرار، واقتربي من أي باب.'}}
+ const k=1-Math.exp(-dt*5);cam.t.lerp(cam.gt,k);cam.th+=(cam.gth-cam.th)*k;cam.ph+=(cam.gph-cam.ph)*k;cam.r+=(Math.min(cam.rmax,Math.max(cam.rmin,cam.gr))-cam.r)*k;
+ const asp=innerWidth/innerHeight,rf=asp<0.75?1.55:asp<1.1?1.25:1,r=cam.r*rf;
+ W.camera.position.set(cam.t.x+r*Math.sin(cam.ph)*Math.sin(cam.th),cam.t.y+r*Math.cos(cam.ph),cam.t.z+r*Math.sin(cam.ph)*Math.cos(cam.th));W.camera.lookAt(cam.t);
+ const pulse=0.5+0.5*Math.sin(tick*3);halos.forEach(h=>{h.material.opacity=0.35+0.45*pulse;h.scale.setScalar(1+0.06*pulse)});glowMats.forEach(m=>m.emissiveIntensity=0.05+0.17*pulse);
+ const a=W.doc.userData.arms;W.doc.position.y=Math.sin(tick*2)*0.02;if(W.doc.userData.wave>0){W.doc.userData.wave-=dt;a[1].rotation.z=2.4+Math.sin(tick*10)*0.35}else a[1].rotation.z+=(0.16-a[1].rotation.z)*0.1;
+ W.wavers.forEach((p,i)=>{const ar=p.userData.arms;ar[i?0:1].rotation.z=(i?-1:1)*(2.3+Math.sin(tick*6+i)*0.35);p.position.y=Math.abs(Math.sin(tick*3+i))*0.04});
+ if(W.rooms.nurse)W.rooms.nurse.position.y=Math.sin(tick*2+1)*0.02;
+ W.clouds.children.forEach(c=>{c.position.x+=dt*0.6;if(c.position.x>26)c.position.x=-26});
+ if(!reduced)for(const f of W.flags){const p=f.geometry.attributes.position,b=f.userData.base;for(let i=0;i<p.count;i++){const x=b[i*3];p.array[i*3+2]=Math.sin(x*3-tick*4)*0.08*(x+0.75)}p.needsUpdate=true}
+ W.renderer.render(W.scene,W.camera)}
+
+/* ================= boot ================= */
+function boot(){
+ if(has3D){try{init3D();bind3D();layoutView();show3D('exterior')}catch(e){console.error(e);has3D=false;const c=document.querySelector('#stage canvas');if(c)c.remove()}}
+ if(has3D)requestAnimationFrame(loop);else document.body.classList.add('no3d');
+ setSound(true);updateHUD();$('loading').remove();$('stBtn').focus({preventScroll:true})}
+const fontsReady=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('800 60px Cairo'),document.fonts.load('400 16px Cairo')]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve();
+fontsReady.then(boot,boot);
+}
+</script>
+</body>
+</html>
