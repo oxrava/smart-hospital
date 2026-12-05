@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>رحلة في المستشفى الذكي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful science game for 9-year-old girls; short Arabic lines, encouraging.
+   IDEA: a toy-like low-poly hospital you walk through, one station per medicine route.
+   PICTURE: the live 3D scene fills the screen; UI floats as rounded cards.
+   COLOUR and TYPE: sky blue + white + mint, purple and gold accents; Cairo throughout.
+   LAYOUT: HUD on top, room card on the right (bottom sheet on phones), dialogs centred. */
+:root{--sky:#2f9fe0;--sky2:#e2f3fc;--mint:#2fb98f;--mint2:#dcf6ec;--pur:#7655d0;--pur2:#efe9fc;--gold:#f2b33d;--gold2:#fff4d9;--ink:#15314c;--mut:#4a6480;--line:#d5e6f1;--card:#fff;color-scheme:light}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfeefc;color:var(--ink);font:16px/1.6 Cairo,Tahoma,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--pur);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.btn{min-height:48px;padding:8px 22px;border-radius:16px;font-weight:700;font-size:17px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,box-shadow .15s}
+.btn:active{transform:scale(.97)}
+.b-main{background:var(--sky);color:#fff;box-shadow:0 4px 0 #1f7cb4}
+.b-mint{background:var(--mint);color:#fff;box-shadow:0 4px 0 #1f8c6a}
+.b-gold{background:var(--gold);color:#3b2a00;box-shadow:0 4px 0 #c68b1c}
+.b-soft{background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--line) inset}
+.btn[disabled]{opacity:.5;cursor:not-allowed;box-shadow:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0;background:linear-gradient(#bfe8fb,#e9f8ff 60%,#c9f0dd)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#bg2d{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center}
+.no3d #bg2d{display:flex}
+#bg2d svg{width:min(900px,96vw);height:auto;margin-bottom:6vh}
+#fade{position:fixed;inset:0;background:#e9f8ff;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+#fade.on{opacity:1}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+#tip{position:fixed;z-index:40;pointer-events:none;background:var(--ink);color:#fff;font-size:14px;font-weight:600;padding:4px 12px;border-radius:10px;white-space:nowrap}
+#loading{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#e9f8ff;font-weight:700;color:var(--mut)}
+</style>
+<div id="stage"><div id="bg2d" aria-hidden="true"><svg viewBox="0 0 900 380"><ellipse cx="450" cy="360" rx="440" ry="30" fill="#9fe0b8"/><rect x="230" y="110" width="440" height="240" rx="18" fill="#fff"/><rect x="220" y="96" width="460" height="34" rx="10" fill="#2f9fe0"/><rect x="90" y="190" width="150" height="160" rx="14" fill="#e3f8f1"/><rect x="660" y="190" width="150" height="160" rx="14" fill="#e3f8f1"/><g fill="#9ad8f5"><rect x="260" y="160" width="56" height="44" rx="8"/><rect x="342" y="160" width="56" height="44" rx="8"/><rect x="502" y="160" width="56" height="44" rx="8"/><rect x="584" y="160" width="56" height="44" rx="8"/><rect x="260" y="232" width="56" height="44" rx="8"/><rect x="584" y="232" width="56" height="44" rx="8"/></g><rect x="400" y="250" width="100" height="100" rx="10" fill="#9ad8f5"/><rect x="438" y="142" width="24" height="70" rx="5" fill="#2fb98f"/><rect x="415" y="165" width="70" height="24" rx="5" fill="#2fb98f"/></svg></div></div>
+<canvas id="fx"></canvas>
+<div id="fade"></div>
+<div id="tip" hidden></div>
+<div id="loading">جارٍ تجهيز المستشفى…</div>
+
+<style>
+#start{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.st-card{width:min(640px,100%);background:rgba(255,255,255,.94);border-radius:28px;padding:clamp(20px,4vw,34px);text-align:center;box-shadow:0 20px 60px rgba(21,49,76,.18)}
+.st-card h1{font-size:clamp(32px,6vw,50px);line-height:1.15;font-weight:800;color:var(--ink);text-wrap:balance}
+.st-card .en{font-size:15px;color:var(--mut);font-weight:600;margin-top:2px}
+.st-card p.w{font-size:clamp(16px,2.4vw,19px);margin:14px auto 20px;max-width:520px;color:var(--ink)}
+.st-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.st-meta{margin-top:16px;font-size:14px;color:var(--mut)}
+.st-meta button{text-decoration:underline;font-weight:600;min-height:44px;padding:0 6px}
+</style>
+<section id="start" aria-label="شاشة البداية">
+ <div class="st-card">
+  <h1>رحلة في المستشفى الذكي</h1>
+  <div class="en">Smart Hospital 3D · العلوم · الصف الرابع · الدرس ١-٥ العقاقير كأدوية</div>
+  <p class="w">مرحبًا بكِ أيتها المستكشفة الصغيرة! تنتظركِ أربع محطات علمية داخل مستشفانا الذكي. هل تستطيعين اكتشاف الطرق المختلفة لإعطاء الأدوية؟</p>
+  <div class="st-row">
+   <button class="btn b-main" data-act="begin" id="beginBtn">ابدئي الرحلة</button>
+   <button class="btn b-soft" data-act="help">طريقة اللعب</button>
+   <button class="btn b-soft" data-act="sound" aria-pressed="true"><span class="sndTxt">الصوت: يعمل</span></button>
+  </div>
+  <div class="st-meta"><button data-act="teacher">وضع المعلمة</button> · لا يحتاج التطبيق إلى تسجيل أو أي بيانات شخصية.</div>
+ </div>
+</section>
+
+<style>
+#hud{position:fixed;top:0;inset-inline:0;z-index:15;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-start;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+#hud>*{pointer-events:auto}
+.prog{background:rgba(255,255,255,.95);border-radius:18px;padding:8px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 20px rgba(21,49,76,.12)}
+.stars{display:flex;gap:2px}
+.stars svg{width:28px;height:28px}
+.bar{width:clamp(80px,14vw,160px);height:12px;border-radius:9px;background:var(--sky2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--mint);border-radius:9px;transition:width .6s}
+.pct{font-weight:800;font-size:15px;min-width:3.2em;text-align:center}
+.where{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.ib{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.95);display:grid;place-items:center;box-shadow:0 6px 20px rgba(21,49,76,.12)}
+.ib svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{background:var(--pur2)}
+.ib[aria-pressed=true] svg{stroke:var(--pur)}
+.chip{background:var(--pur);color:#fff;font-size:13px;font-weight:700;border-radius:10px;padding:2px 10px;align-self:center}
+#timer{background:#fff;border-radius:12px;font-weight:700;padding:0 12px;height:46px;display:flex;align-items:center;box-shadow:0 6px 20px rgba(21,49,76,.12);font-variant-numeric:tabular-nums}
+@media(max-width:600px){.where{display:none}.prog{flex:1 1 100%;justify-content:space-between}.tools{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:4px;justify-content:flex-start}.ib,#timer{flex:none}.ib{width:44px;height:44px}.prog{padding:6px 10px;gap:8px}.stars svg{width:22px;height:22px}}
+</style>
+<header id="hud" hidden>
+ <div class="prog" role="status" aria-live="polite">
+  <div class="stars" id="stars" aria-label="النجوم"></div>
+  <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+  <span class="pct" id="pct">٠٪</span>
+  <span class="where" id="where">الاستقبال</span>
+ </div>
+ <div class="tools">
+  <span class="chip" id="tChip" hidden>وضع المعلمة</span>
+  <span id="timer" hidden aria-label="الوقت">٠٠:٠٠</span>
+  <button class="ib" data-act="map" title="الخريطة" aria-label="الخريطة"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></button>
+  <button class="ib" data-act="lobby" title="العودة إلى الاستقبال" aria-label="العودة إلى الاستقبال"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
+  <button class="ib" data-act="cam" title="إعادة ضبط الكاميرا" aria-label="إعادة ضبط الكاميرا"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
+  <button class="ib" data-act="mode" id="modeBtn" title="الحركة الحرة" aria-label="الحركة الحرة" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/><path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
+  <button class="ib" data-act="timer" id="timerBtn" title="المؤقت الاختياري" aria-label="المؤقت الاختياري" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></button>
+  <button class="ib" data-act="sound" id="sndBtn" title="الصوت" aria-label="الصوت" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w1" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+  <button class="ib" data-act="help" title="طريقة اللعب" aria-label="طريقة اللعب"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
+  <button class="ib" data-act="teacher" title="وضع المعلمة" aria-label="وضع المعلمة"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg></button>
+ </div>
+</header>
+
+<style>
+#say{position:fixed;z-index:16;inset-inline:0;bottom:max(14px,env(safe-area-inset-bottom));margin:auto;width:min(620px,calc(100% - 24px));background:#fff;border-radius:22px;padding:14px 16px;display:flex;gap:14px;align-items:flex-start;box-shadow:0 14px 40px rgba(21,49,76,.2);animation:pop .3s ease-out}
+@keyframes pop{from{transform:translateY(14px);opacity:0}}
+.av{flex:none;width:56px;height:56px;border-radius:50%;background:var(--sky2);display:grid;place-items:center;overflow:hidden}
+.av svg{width:52px;height:52px}
+#say .tx{flex:1}
+#say b{color:var(--sky);font-size:15px}
+#say p{font-size:17px}
+#say .row{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+#hint{position:fixed;z-index:14;inset-inline:0;margin:auto;top:84px;width:max-content;max-width:calc(100% - 24px);background:var(--ink);color:#fff;border-radius:14px;padding:6px 16px;font-weight:600;font-size:15px;text-align:center}
+#insp{position:fixed;z-index:16;bottom:max(16px,env(safe-area-inset-bottom));inset-inline-start:0;inset-inline-end:0;margin:auto;width:max-content;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:rgba(255,255,255,.95);padding:8px;border-radius:18px;box-shadow:0 10px 30px rgba(21,49,76,.18)}
+#insp .btn{min-height:44px;padding:6px 14px;font-size:15px}
+#dpad{position:fixed;z-index:16;bottom:max(16px,env(safe-area-inset-bottom));inset-inline-end:max(16px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:4px}
+#dpad button{background:rgba(255,255,255,.95);border-radius:14px;font-size:22px;font-weight:800;box-shadow:0 6px 16px rgba(21,49,76,.15);touch-action:none;user-select:none;-webkit-user-select:none}
+#dpad .go{background:var(--mint);color:#fff;font-size:14px}
+</style>
+<div id="say" hidden role="dialog" aria-live="polite"><div class="av" id="sayAv"></div><div class="tx"><b id="sayWho">د. ريم</b><p id="sayTx"></p><div class="row" id="sayRow"></div></div></div>
+<div id="hint" hidden role="status"></div>
+<div id="insp" hidden>
+ <button class="btn b-soft" data-act="zin" aria-label="تقريب">تقريب +</button>
+ <button class="btn b-soft" data-act="zout" aria-label="إبعاد">إبعاد −</button>
+ <button class="btn b-soft" data-act="spin" id="spinBtn" aria-pressed="false">تدوير تلقائي</button>
+ <button class="btn b-soft" data-act="endinsp">إنهاء الفحص</button>
+ <button class="btn b-main" data-act="ready" id="insReady" hidden>أنا مستعدة للسؤال</button>
+</div>
+<div id="dpad" hidden aria-label="أزرار الحركة">
+ <span></span><button data-k="up" aria-label="إلى الأمام">▲</button><span></span>
+ <button data-k="right" aria-label="يمين">▶</button><button class="go" data-act="enter" aria-label="ادخلي">ادخلي</button><button data-k="left" aria-label="يسار">◀</button>
+ <span></span><button data-k="down" aria-label="إلى الخلف">▼</button><span></span>
+</div>
+
+<style>
+#panel{position:fixed;z-index:17;top:84px;bottom:16px;inset-inline-start:max(16px,env(safe-area-inset-right));width:390px;background:#fff;border-radius:26px;box-shadow:0 20px 50px rgba(21,49,76,.2);overflow:auto;overscroll-behavior:contain;animation:slide .35s ease-out}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+.ph{display:flex;align-items:center;gap:12px;padding:16px 18px;background:var(--rs);border-bottom:3px solid var(--rc);position:sticky;top:0;z-index:1}
+.ph .num{flex:none;width:44px;height:44px;border-radius:14px;background:var(--rc);color:#fff;font-weight:800;font-size:22px;display:grid;place-items:center}
+.ph small{font-size:13px;color:var(--mut);font-weight:600}
+.ph h2{font-size:22px;line-height:1.3;font-weight:800}
+.ph .x{margin-inline-start:auto;width:44px;height:44px;border-radius:12px;background:#fff;font-size:20px;font-weight:800}
+.pb{padding:16px 18px 22px;display:grid;gap:14px}
+.bub{display:flex;gap:10px;align-items:flex-start;background:var(--sky2);border-radius:18px;padding:10px 12px}
+.bub .av{width:46px;height:46px}.bub .av svg{width:42px;height:42px}
+.bub p{font-size:16px}
+.lbl{font-size:13px;font-weight:700;color:var(--mut)}
+.obs{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.obs li{display:flex;gap:10px;align-items:flex-start;font-size:16px}
+.obs li::before{content:"";flex:none;width:10px;height:10px;margin-top:9px;border-radius:50%;background:var(--rc)}
+.pred{background:var(--gold2);border-radius:14px;padding:10px 12px;font-size:16px}
+.big2d{display:none;background:var(--rs);border-radius:18px;padding:12px;text-align:center}
+.no3d .big2d{display:block}
+.big2d svg{width:150px;height:150px;transition:transform .4s}
+.no3d .only3d{display:none!important}
+.q{font-size:19px;font-weight:800;line-height:1.5}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.opt{background:#fff;border-radius:16px;box-shadow:0 0 0 2px var(--line) inset;padding:10px 6px;display:grid;justify-items:center;gap:6px;font-size:14px;font-weight:600;line-height:1.45;text-align:center;min-height:150px;transition:transform .15s,box-shadow .15s}
+.opt svg{width:58px;height:58px}
+.opt:hover{box-shadow:0 0 0 3px var(--rc) inset}
+.opt.bad{opacity:.45;animation:shake .4s}
+.opt.good{box-shadow:0 0 0 3px var(--mint) inset;background:var(--mint2)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{border-radius:14px;padding:10px 12px;font-weight:700;font-size:16px}
+.fb.no{background:#fff1e6;color:#8a3d00}
+.fb.ok{background:var(--mint2);color:#0e5b43}
+.info{border-radius:18px;padding:14px;background:var(--rs);box-shadow:0 0 0 2px var(--rc) inset}
+.info h3{font-size:15px;color:var(--mut);margin-bottom:4px}
+.info p{font-size:18px;font-weight:700}
+.badge{display:flex;align-items:center;gap:12px;background:var(--gold2);border-radius:16px;padding:10px 12px;font-weight:700}
+.badge svg{width:48px;height:48px;flex:none}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.acts .btn{flex:1 1 auto}
+.wait{font-size:14px;color:var(--mut);text-align:center}
+@media(max-width:700px){#panel{top:auto;bottom:0;inset-inline:0;width:auto;max-height:52vh;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom);animation-name:up}
+ @keyframes up{from{transform:translateY(40px);opacity:0}}
+ #panel.dim{display:none}
+ .opt{min-height:128px;font-size:13px}.opt svg{width:46px;height:46px}
+ .q{font-size:17px}}
+</style>
+<aside id="panel" hidden aria-live="polite"></aside>
+
+<style>
+.ov{position:fixed;inset:0;z-index:50;background:rgba(21,49,76,.45);display:flex;align-items:center;justify-content:center;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.box{width:min(760px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;background:#fff;border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.25);animation:pop .3s ease-out}
+.bh{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:2px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+.bh h2{font-size:24px;font-weight:800;flex:1;line-height:1.3}
+.bh .x{width:44px;height:44px;border-radius:12px;background:var(--sky2);font-size:20px;font-weight:800}
+.bb{padding:18px 20px 24px;display:grid;gap:16px}
+.help li{margin-bottom:6px}
+.mapg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mapg button{border-radius:18px;padding:12px 6px;min-height:96px;display:grid;justify-items:center;align-content:center;gap:4px;font-weight:700;font-size:15px;line-height:1.35;background:var(--rs);box-shadow:0 0 0 2px var(--rc) inset;position:relative}
+.mapg button svg{width:40px;height:40px}
+.mapg .wide{grid-column:span 2}
+.mapg .here::after{content:"أنتِ هنا";position:absolute;top:-10px;inset-inline-start:8px;background:var(--ink);color:#fff;font-size:11px;border-radius:8px;padding:0 8px}
+.mapg .done::before{content:"★";position:absolute;top:4px;inset-inline-end:8px;color:var(--gold);font-size:20px}
+.mapg .lock{opacity:.6}
+@media(max-width:560px){.mapg{grid-template-columns:repeat(2,minmax(0,1fr))}.mapg .wide{grid-column:span 1}}
+</style>
+<div class="ov" id="helpOv" hidden role="dialog" aria-modal="true" aria-labelledby="helpT"><div class="box"><div class="bh"><h2 id="helpT">طريقة اللعب</h2><button class="x" data-act="close" aria-label="إغلاق">✕</button></div><div class="bb help">
+<ol>
+<li>اضغطي على أي باب ملوّن في الاستقبال لدخول الغرفة، أو افتحي <b>الخريطة</b> للانتقال السريع.</li>
+<li>اسحبي بإصبعك أو بالفأرة لتدوير الكاميرا، واستخدمي إصبعين أو عجلة الفأرة للتقريب والإبعاد.</li>
+<li>العناصر التي تتوهّج حلقة تحتها قابلة للضغط. اضغطي المجسم لفحصه، ثم دوّريه بإصبعك وكبّريه.</li>
+<li>بعد الملاحظة أجيبي عن السؤال. يمكنكِ المحاولة مرة أخرى دون أن تخسري شيئًا.</li>
+<li>اجمعي ٤ نجوم علمية لفتح <b>المختبر التعليمي</b> وحلّ لعبة المطابقة.</li>
+<li><b>الحركة الحرة</b> (اختيارية): تحرّكي بالأسهم أو بمفاتيح W A S D أو بأزرار الشاشة، واضغطي Enter أو «ادخلي» عند الباب.</li>
+</ol>
+<p class="wait">لوحة المفاتيح: Esc للرجوع · 1 إلى 4 للانتقال إلى الغرف · M للخريطة.</p>
+<button class="btn b-main" data-act="close">فهمت، لنبدأ</button>
+</div></div></div>
+
+<div class="ov" id="mapOv" hidden role="dialog" aria-modal="true" aria-labelledby="mapT"><div class="box"><div class="bh"><h2 id="mapT">خريطة المستشفى</h2><button class="x" data-act="close" aria-label="إغلاق">✕</button></div><div class="bb"><div class="mapg" id="mapG"></div><p class="wait">اضغطي أي مكان للانتقال إليه مباشرة.</p></div></div></div>
+
+<style>
+.lv{display:flex;flex-wrap:wrap;gap:8px}
+.lv button{min-height:44px;padding:4px 16px;border-radius:12px;font-weight:700;background:var(--sky2)}
+.lv button[aria-pressed=true]{background:var(--pur);color:#fff}
+.pool{display:flex;flex-wrap:wrap;gap:10px;min-height:118px;background:var(--sky2);border-radius:18px;padding:10px;justify-content:center;align-items:center}
+.mcard{width:104px;height:104px;border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--line),0 0 0 2px var(--line) inset;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.mcard svg{width:72px;height:72px;pointer-events:none}
+.mcard.sel{box-shadow:0 0 0 4px var(--pur) inset;background:var(--pur2)}
+.mcard.dragging{opacity:.3}
+.tg{display:grid;gap:10px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 0 0 2px var(--line) inset}
+.trow p{font-size:16px;font-weight:700}
+.trow small{display:block;color:var(--pur);font-weight:600;font-size:14px}
+.slot{width:104px;height:104px;border-radius:18px;border:3px dashed #a9c7da;display:grid;place-items:center;font-size:13px;color:var(--mut);font-weight:600;text-align:center;line-height:1.4;padding:4px}
+.slot svg{width:72px;height:72px}
+.slot.over,.slot.ready{border-color:var(--pur);background:var(--pur2)}
+.slot.full{border-style:solid;border-color:var(--sky)}
+.trow.ok{box-shadow:0 0 0 3px var(--mint) inset;background:var(--mint2)}
+.trow.ok .slot{border-color:var(--mint)}
+.trow.bad{box-shadow:0 0 0 3px #f08a4b inset;background:#fff4ec}
+.fix{color:#8a3d00;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px;margin-top:4px}
+.fix svg{width:30px;height:30px}
+#ghost{position:fixed;top:0;left:0;z-index:80;pointer-events:none;width:96px;height:96px;border-radius:18px;background:#fff;display:grid;place-items:center;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+#ghost svg{width:70px;height:70px}
+.score{display:flex;align-items:center;gap:14px;background:var(--gold2);border-radius:18px;padding:12px 16px}
+.score b{font-size:30px;font-weight:800}
+@media(max-width:560px){.mcard,.slot{width:84px;height:84px}.mcard svg,.slot svg{width:58px;height:58px}.trow{grid-template-columns:minmax(0,1fr) 84px}.trow p{font-size:15px}}
+</style>
+<div class="ov" id="labOv" hidden role="dialog" aria-modal="true" aria-labelledby="labT"><div class="box"><div class="bh" style="background:var(--gold2)"><h2 id="labT">المختبر التعليمي</h2><button class="x" data-act="close" aria-label="إغلاق">✕</button></div><div class="bb" id="labB"></div></div></div>
+<div id="ghost" hidden></div>
+
+<style>
+.fin h1{font-size:clamp(28px,5vw,40px);font-weight:800;line-height:1.25;text-align:center;text-wrap:balance}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:var(--sky2);border-radius:18px;padding:12px;text-align:center}
+.kpi b{display:block;font-size:28px;font-weight:800;line-height:1.3}
+.kpi span{font-size:14px;color:var(--mut);font-weight:600}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sc{display:flex;gap:10px;align-items:center;border-radius:16px;padding:10px;background:var(--rs);box-shadow:0 0 0 2px var(--rc) inset}
+.sc svg{width:52px;height:52px;flex:none}
+.sc p{font-size:15px;font-weight:600;line-height:1.5}
+.sc b{display:block;font-size:14px}
+.warn{background:#fff1e6;color:#7a3500;border-radius:16px;padding:12px 16px;font-weight:800;font-size:17px;text-align:center}
+.cert{border:3px solid var(--gold);border-radius:22px;padding:18px;text-align:center;background:linear-gradient(#fffdf6,#fff8e6)}
+.cert h3{font-size:22px;font-weight:800;color:#8a5a00}
+.cert p{font-size:16px;margin-top:6px}
+.bdg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.bdg span{background:#fff;border-radius:12px;padding:2px 10px;font-size:13px;font-weight:700;box-shadow:0 0 0 2px var(--gold) inset}
+@media(max-width:560px){.sum{grid-template-columns:minmax(0,1fr)}.kpi b{font-size:22px}}
+</style>
+<div class="ov" id="finOv" hidden role="dialog" aria-modal="true" aria-label="شاشة الإنجاز"><div class="box fin"><div class="bb" id="finB"></div></div></div>
+
+<style>
+.tsec{background:var(--sky2);border-radius:18px;padding:14px 16px}
+.tsec h3{font-size:17px;font-weight:800;margin-bottom:8px}
+.tsec ol,.tsec ul{margin:0;padding-inline-start:22px}
+.tsec li{margin-bottom:6px}
+.tgo{display:flex;flex-wrap:wrap;gap:8px}
+.tgo .btn{font-size:15px;min-height:44px;padding:6px 14px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:700}
+.tog{width:56px;height:32px;border-radius:20px;background:#b8c9d6;position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.tog[aria-pressed=true]{background:var(--mint)}
+.tog[aria-pressed=true]::after{inset-inline-start:28px}
+.qopts{color:var(--mut);font-size:14px}
+</style>
+<div class="ov" id="tOv" hidden role="dialog" aria-modal="true" aria-labelledby="tT"><div class="box"><div class="bh" style="background:var(--pur2)"><h2 id="tT">وضع المعلمة</h2><button class="x" data-act="close" aria-label="إغلاق">✕</button></div><div class="bb" id="tB"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ================= data ================= */
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const $=id=>document.getElementById(id);
+const IC={
+bottle:'<svg viewBox="0 0 64 64"><rect x="25" y="4" width="14" height="9" rx="2" fill="#2f7fd0"/><path d="M27 13h10v6l7 7v29a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V26l7-7z" fill="#e8f4fd" stroke="#2f7fd0" stroke-width="2.5"/><path d="M21.3 38h21.4v17a3 3 0 0 1-3 3H24.3a3 3 0 0 1-3-3z" fill="#ff9db3"/><rect x="22" y="27" width="20" height="9" rx="1.5" fill="#fff" stroke="#2f7fd0" stroke-width="1.5"/><path d="M26 31.5h12" stroke="#9cc6ea" stroke-width="2"/></svg>',
+inhaler:'<svg viewBox="0 0 64 64"><rect x="27" y="4" width="13" height="28" rx="6" fill="#d5dde8" stroke="#7d8da3" stroke-width="2"/><path d="M23 22h21v28H23z" fill="#38b878"/><path d="M23 42H11a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h33V42z" fill="#24965d"/><rect x="5" y="46" width="5" height="8" rx="2" fill="#16704a"/></svg>',
+powder:'<svg viewBox="0 0 64 64"><path d="M14 6h30l5 7v27H9V13z" fill="#f7cf3f" stroke="#c99a12" stroke-width="2"/><rect x="15" y="17" width="28" height="12" rx="2" fill="#fff"/><path d="M19 23h20" stroke="#f0c13a" stroke-width="2.5"/><path d="M8 59c5-11 13-15 22-15s18 4 24 15z" fill="#fff6dc" stroke="#e0b62c" stroke-width="2"/><g fill="#e8c65a"><circle cx="24" cy="53" r="1.6"/><circle cx="31" cy="49" r="1.6"/><circle cx="38" cy="54" r="1.6"/><circle cx="45" cy="56" r="1.4"/><circle cx="17" cy="57" r="1.4"/></g></svg>',
+iv:'<svg viewBox="0 0 64 64"><path d="M50 3v58M44 61h12" stroke="#8a95a8" stroke-width="3" stroke-linecap="round"/><path d="M50 7H34" stroke="#8a95a8" stroke-width="2.5"/><rect x="18" y="7" width="22" height="28" rx="6" fill="#f1eaff" stroke="#8a5cd0" stroke-width="2.5"/><rect x="21" y="18" width="16" height="14" rx="3" fill="#c9b2f3"/><rect x="26" y="35" width="6" height="8" rx="2" fill="#8a5cd0"/><path d="M29 43c0 9 2 12-12 16" stroke="#8a5cd0" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+gas:'<svg viewBox="0 0 64 64"><g fill="#cfd8e3"><circle cx="22" cy="34" r="12"/><circle cx="36" cy="27" r="14"/><circle cx="46" cy="38" r="10"/><rect x="20" y="36" width="28" height="12" rx="6"/></g><g fill="#a9b6c6"><circle cx="12" cy="18" r="3"/><circle cx="52" cy="16" r="2.5"/><circle cx="8" cy="46" r="2"/></g></svg>',
+lungs:'<svg viewBox="0 0 64 64"><path d="M32 6v20M32 24l-7 8M32 24l7 8" stroke="#d2667f" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M26 22c-8-2-16 8-17 22-1 10 3 14 10 13s9-6 9-16V27z" fill="#f48ea6"/><path d="M38 22c8-2 16 8 17 22 1 10-3 14-10 13s-9-6-9-16V27z" fill="#f48ea6"/></svg>',
+stomach:'<svg viewBox="0 0 64 64"><path d="M26 6v10c0 6 4 7 9 7 9 0 18 7 18 19 0 11-9 17-20 17-10 0-18-5-21-12-2-5 3-8 7-5 4 4 8 5 12 3 5-2 5-9 0-12-6-3-13-4-13-13V6z" fill="#f6a96b" stroke="#d07a35" stroke-width="2"/></svg>',
+bone:'<svg viewBox="0 0 64 64"><g fill="#f5efe2" stroke="#c9b99a" stroke-width="2"><path d="M20 26l18 12"/><circle cx="16" cy="18" r="7"/><circle cx="12" cy="28" r="7"/><circle cx="48" cy="46" r="7"/><circle cx="44" cy="56" r="7"/><path d="M14 22l8-4 26 32-6 4z"/></g></svg>',
+compare:'<svg viewBox="0 0 64 64"><g transform="translate(0 6) scale(.55)">'+'<path d="M27 13h10v6l7 7v29a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V26l7-7z" fill="#e8f4fd" stroke="#2f7fd0" stroke-width="3"/><path d="M21.3 38h21.4v17a3 3 0 0 1-3 3H24.3a3 3 0 0 1-3-3z" fill="#ff9db3"/><rect x="25" y="4" width="14" height="9" rx="2" fill="#2f7fd0"/>'+'</g><path d="M34 14v40" stroke="#c7d6e2" stroke-width="2" stroke-dasharray="3 4"/><g transform="translate(36 18) scale(.45)"><path d="M8 59c5-11 13-15 22-15s18 4 24 15z" fill="#fff6dc" stroke="#e0b62c" stroke-width="3"/><path d="M14 6h30l5 7v27H9V13z" fill="#f7cf3f" stroke="#c99a12" stroke-width="3"/></g></svg>',
+twoBottles:'<svg viewBox="0 0 64 64"><g transform="translate(0 6) scale(.55)"><path d="M27 13h10v6l7 7v29a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V26l7-7z" fill="#e8f4fd" stroke="#2f7fd0" stroke-width="3"/><path d="M21.3 38h21.4v17a3 3 0 0 1-3 3H24.3a3 3 0 0 1-3-3z" fill="#ff9db3"/></g><g transform="translate(29 6) scale(.55)"><path d="M27 13h10v6l7 7v29a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V26l7-7z" fill="#e8f4fd" stroke="#2f7fd0" stroke-width="3"/><path d="M21.3 38h21.4v17a3 3 0 0 1-3 3H24.3a3 3 0 0 1-3-3z" fill="#9dd3ff"/></g></svg>',
+equal:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#eef3f8"/><path d="M19 26h26M19 38h26" stroke="#6c8299" stroke-width="5" stroke-linecap="round"/></svg>',
+staff:'<svg viewBox="0 0 64 64"><path d="M14 62c0-14 8-22 18-22s18 8 18 22z" fill="#fff" stroke="#8a5cd0" stroke-width="2.5"/><circle cx="32" cy="26" r="13" fill="#f1c7a5"/><path d="M18 24c0-12 28-12 28 0-4-5-24-5-28 0z" fill="#8a5cd0"/><rect x="25" y="9" width="14" height="8" rx="2" fill="#fff" stroke="#8a5cd0" stroke-width="1.5"/><path d="M32 10.5v5M29.5 13h5" stroke="#2fb98f" stroke-width="2"/><path d="M28 50h8M32 46v8" stroke="#2fb98f" stroke-width="3"/><circle cx="27" cy="27" r="1.6" fill="#15314c"/><circle cx="37" cy="27" r="1.6" fill="#15314c"/></svg>',
+girl:'<svg viewBox="0 0 64 64"><path d="M18 62c0-12 6-18 14-18s14 6 14 18z" fill="#2fb98f"/><path d="M17 33c0-14 30-14 30 0v6c-4 4-26 4-30 0z" fill="#fff" stroke="#c9d6e2" stroke-width="2"/><circle cx="32" cy="32" r="10" fill="#f1c7a5"/><circle cx="28" cy="32" r="1.5" fill="#15314c"/><circle cx="36" cy="32" r="1.5" fill="#15314c"/><path d="M28.5 36.5q3.5 3 7 0" stroke="#15314c" stroke-width="1.5" fill="none"/></svg>',
+house:'<svg viewBox="0 0 64 64"><path d="M8 30L32 10l24 20" stroke="#d07a35" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M14 28v28h36V28L32 13z" fill="#ffe2c4"/><rect x="27" y="40" width="10" height="16" rx="2" fill="#d07a35"/><rect x="18" y="34" width="7" height="7" fill="#9ad8f5"/><rect x="39" y="34" width="7" height="7" fill="#9ad8f5"/></svg>',
+star:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.3l6.6-.8z" fill="#f2b33d" stroke="#c98b17" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+star0:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.3l6.6-.8z" fill="#eef3f8" stroke="#b5c6d4" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+medal:'<svg viewBox="0 0 48 48"><path d="M14 2h8l4 14h-8zM34 2h-8l-4 14h8z" fill="#7655d0"/><circle cx="24" cy="30" r="14" fill="#f2b33d" stroke="#c98b17" stroke-width="2"/><path d="M24 21l2.6 5.3 5.8.8-4.2 4 1 5.8L24 34.2l-5.2 2.7 1-5.8-4.2-4 5.8-.8z" fill="#fff"/></svg>',
+lab:'<svg viewBox="0 0 64 64"><path d="M24 6h16M27 6v18L12 52a5 5 0 0 0 4.4 7h31.2a5 5 0 0 0 4.4-7L37 24V6" fill="#fff4d9" stroke="#c98b17" stroke-width="3" stroke-linejoin="round"/><path d="M18 44h28l5 9a3 3 0 0 1-2.6 4.5H15.6A3 3 0 0 1 13 53z" fill="#f2b33d"/><circle cx="28" cy="50" r="2.5" fill="#fff"/><circle cx="36" cy="47" r="1.8" fill="#fff"/></svg>',
+home:'<svg viewBox="0 0 64 64"><path d="M8 30L32 10l24 20" stroke="#2f9fe0" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M14 28v28h36V28L32 13z" fill="#e2f3fc"/><path d="M28 34h8v6h6v8h-6v6h-8v-6h-6v-8h6z" fill="#2fb98f"/></svg>'
+};
+const face=k=>{const sc=k==='nurse'?'#8a5cd0':k==='kid'?'#ffffff':'#2f9fe0';return `<svg viewBox="0 0 60 60"><circle cx="30" cy="60" r="26" fill="${k==='nurse'?'#b393ea':'#fff'}"/><path d="M12 34c0-26 36-26 36 0v14H12z" fill="${sc}"/><circle cx="30" cy="30" r="13" fill="#f1c7a5"/><circle cx="25" cy="29" r="1.8" fill="#15314c"/><circle cx="35" cy="29" r="1.8" fill="#15314c"/><circle cx="22" cy="34" r="2.4" fill="#f5a3a3" opacity=".7"/><circle cx="38" cy="34" r="2.4" fill="#f5a3a3" opacity=".7"/><path d="M25.5 35q4.5 4 9 0" stroke="#15314c" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`};
+
+const ROOMS=[
+{key:'liquid',name:'الأدوية السائلة',color:'#2f7fd0',soft:'#e3f0fc',hex:0x3b8fe0,icon:'bottle',who:'د. ريم',av:'doc',
+ intro:'هذه غرفة الأدوية السائلة. اضغطي على العبوة المتوهّجة، ثم دوّريها وكبّريها لتلاحظي شكلها جيدًا.',
+ observe:['دوّري العبوة: هل ما بداخلها صلب أم سائل؟','لاحظي الكوب الصغير الموجود بجانبها.'],
+ predict:'توقّعي: من أي جزء في الجسم يدخل هذا الدواء؟',
+ q:'ماذا تلاحظين في شكل هذا الدواء؟',
+ opts:[{t:'دواء سائل داخل عبوة، يُصبّ في كوب صغير',ic:'bottle',ok:1},{t:'حبيبات جافة ناعمة مثل الدقيق',ic:'powder'},{t:'رذاذ يخرج من جهاز صغير',ic:'gas'}],
+ hint:'تلميح: انظري إلى ما بداخل العبوة. هل يتحرك مثل الماء؟',
+ info:'توجد أدوية سائلة تُعطى عن طريق الفم وفق توجيهات المختص.',route:'سائل يُعطى عن طريق الفم',badge:'شارة ملاحِظة السوائل'},
+{key:'inhaler',name:'أجهزة الاستنشاق',color:'#1f9a5f',soft:'#ddf5e9',hex:0x3fbf7f,icon:'inhaler',who:'د. ريم',av:'doc',
+ intro:'في هذه الغرفة جهاز استنشاق ونموذج مبسّط للرئتين. افحصيهما ودوّريهما وقارني بينهما.',
+ observe:['أين تقع الرئتان في جسم الإنسان؟','ما الذي يدخل إلى الرئتين عندما نتنفّس؟'],
+ predict:'توقّعي: كيف يصل هذا الدواء إلى داخل الجسم؟',
+ q:'بأي جهاز من أجهزة الجسم يرتبط هذا النموذج؟',
+ opts:[{t:'الجهاز التنفسي',ic:'lungs',ok:1},{t:'الجهاز الهضمي',ic:'stomach'},{t:'الجهاز الهيكلي',ic:'bone'}],
+ hint:'تلميح: انظري إلى النموذج الوردي بجانب الجهاز. بماذا نتنفّس؟',
+ info:'توجد أدوية تُعطى عن طريق الاستنشاق، وترتبط بعلاج بعض مشكلات التنفس.',route:'يُعطى عن طريق الاستنشاق',badge:'شارة صديقة الرئتين'},
+{key:'powder',name:'الأدوية على شكل مسحوق',color:'#a87800',soft:'#fff4d2',hex:0xf2c230,icon:'powder',who:'د. ريم',av:'doc',
+ intro:'هنا دواء على شكل مسحوق، وبجانبه كوب ماء منفصل للعرض فقط. افحصي المسحوق جيدًا.',
+ observe:['هل المسحوق سائل أم حبيبات صغيرة جافة؟','تذكّري شكل الدواء في الغرفة الأولى.'],
+ predict:'توقّعي: هل يمكن صبّ المسحوق مثل السائل تمامًا؟',
+ q:'ما الفرق بين شكل هذا الدواء وشكل الدواء الذي شاهدتِه في الغرفة الأولى؟',
+ opts:[{t:'هذا مسحوق من حبيبات جافة، وذاك سائل',ic:'compare',ok:1},{t:'كلاهما سائل داخل عبوة',ic:'twoBottles'},{t:'لا يوجد أي فرق بينهما',ic:'equal'}],
+ hint:'تلميح: الدواء في الغرفة الأولى كان يتحرك مثل الماء. وهذا؟',
+ info:'توجد أدوية على شكل مسحوق، ويحتاج بعضها إلى التحضير وفق تعليمات المختص.',route:'مسحوق يُحضَّر وفق تعليمات المختص',badge:'شارة المقارِنة الذكية'},
+{key:'drip',name:'السائل المتقطر',color:'#7a4cc4',soft:'#f0e8fc',hex:0x9a6ad8,icon:'iv',who:'الممرضة هدى',av:'nurse',
+ intro:'أهلًا بكِ! هذا سرير المريض، وهذا حامل السوائل الطبية. اضغطي على الحامل المتوهّج ولاحظي الكيس المعلّق والأنبوب.',
+ observe:['لاحظي الكيس المعلّق في الأعلى والأنبوب الذي يخرج منه.','من يقف بجانب السرير؟ وأين نحن الآن؟'],
+ predict:'توقّعي: هل يُستخدم هذا الدواء في البيت أم في المستشفى؟',
+ q:'من الشخص المسؤول عن إعطاء هذا النوع من الأدوية؟',
+ opts:[{t:'الطاقم الطبي في المستشفى',ic:'staff',ok:1},{t:'الطالبة بنفسها',ic:'girl'},{t:'أي شخص في البيت',ic:'house'}],
+ hint:'تلميح: من يرتدي الزي الطبي في هذه الغرفة؟',
+ info:'توجد أدوية يعطيها الطاقم الطبي مباشرة عبر الدم داخل المؤسسات الصحية.',route:'يعطيه الطاقم الطبي عبر الدم',badge:'شارة صديقة الطاقم الطبي'}];
+const MATCH={liquid:{ic:'bottle',d:'دواء سائل يُعطى عن طريق الفم',h:'تلميح: ابحثي عن العبوة التي فيها سائل.'},
+ inhaler:{ic:'inhaler',d:'دواء يُعطى عن طريق الاستنشاق ويرتبط بالتنفس',h:'تلميح: الجهاز الذي نستعمله مع التنفس.'},
+ powder:{ic:'powder',d:'دواء على شكل مسحوق يُحضَّر وفق تعليمات المختص',h:''},
+ drip:{ic:'iv',d:'دواء يعطيه الطاقم الطبي عبر الدم داخل المستشفى',h:''}};
+const MISSION='مهمتكِ اليوم هي استكشاف أربع غرف، وملاحظة المجسمات الموجودة فيها، واكتشاف أوجه الاختلاف بينها. اجمعي أربع نجوم علمية لإكمال المهمة!';
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ROOMS.forEach(r=>r.order=shuffle([0,1,2]));
+
+/* ================= state ================= */
+const S={stars:[false,false,false,false],lab:{done:false,c:0,n:0,level:1},sound:true,teacher:false,free:false,timer:false,t0:0,where:'exterior',metDoc:false,unlockedSaid:false};
+const RS=ROOMS.map(()=>({phase:'observe',observed:false,wrong:0,bad:[]}));
+const KEY='smart-hospital-3d-v1';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({stars:S.stars,lab:S.lab}))}catch(e){}};
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.stars)){S.stars=d.stars.slice(0,4).map(Boolean);if(d.lab)S.lab=d.lab;S.stars.forEach((s,i)=>{if(s)RS[i].phase='done'})}}catch(e){}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= sound ================= */
+let AC=null;
+const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC};
+function tone(f,d,type,v,when){if(!S.sound)return;const a=ac();if(!a)return;try{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(when||0);o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.1,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.12));o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+(d||0.12)+0.05)}catch(e){}}
+const sfx={click:()=>tone(700,0.06,'triangle',0.06),door:()=>{tone(392,0.12,'sine',0.08);tone(523,0.16,'sine',0.08,0.1)},
+ ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,0.2,'triangle',0.11,i*0.09)),no:()=>{tone(330,0.14,'sine',0.08);tone(262,0.2,'sine',0.08,0.13)},
+ star:()=>[784,988,1175,1568].forEach((f,i)=>tone(f,0.22,'sine',0.09,i*0.08))};
+
+/* ================= confetti ================= */
+const fx=$('fx'),fc=fx.getContext('2d');let parts=[],fxOn=false;
+function confetti(n,x,y){n=reduced?Math.min(n,20):n;x=x??innerWidth/2;y=y??innerHeight*0.35;const cols=['#2f9fe0','#2fb98f','#7655d0','#f2b33d','#ff7aa2'];for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-0.5)*14,vy:-Math.random()*13-3,s:6+Math.random()*7,r:Math.random()*6,vr:(Math.random()-0.5)*0.3,c:cols[i%5],l:110+Math.random()*60});if(!fxOn)fxLoop()}
+function fxLoop(){fxOn=true;const dpr=Math.min(devicePixelRatio||1,2);if(fx.width!==innerWidth*dpr){fx.width=innerWidth*dpr;fx.height=innerHeight*dpr}fc.setTransform(dpr,0,0,dpr,0,0);fc.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.l-->0&&p.y<innerHeight+30);for(const p of parts){p.vy+=0.32;p.vx*=0.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;fc.save();fc.translate(p.x,p.y);fc.rotate(p.r);fc.fillStyle=p.c;fc.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);fc.restore()}if(parts.length)requestAnimationFrame(fxLoop);else{fc.clearRect(0,0,innerWidth,innerHeight);fxOn=false}}
+
+/* ================= 3D ================= */
+let has3D=false;
+try{if(window.THREE){const c=document.createElement('canvas');has3D=!!(c.getContext('webgl')||c.getContext('experimental-webgl'))}}catch(e){}
+let W={};
+const V=(x,y,z)=>has3D?new THREE.Vector3(x,y,z):null;
+const cam={t:null,th:0.5,ph:1.2,r:24,gt:null,gth:0.5,gph:1.2,gr:24,rmin:10,rmax:34};
+let inspect=null,insSpin=false,insMoves=0,insTimer=null;
+const halos=[],glowMats=[],clickables=[];
+let explorer=null,ex={x:0,z:3,a:Math.PI},keys={};
+
+function init3D(){
+ const T=THREE;
+ const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ $('stage').appendChild(renderer.domElement);
+ renderer.domElement.setAttribute('aria-label','مشهد المستشفى ثلاثي الأبعاد');
+ const scene=new T.Scene();scene.background=new T.Color(0xcdeefb);scene.fog=new T.Fog(0xcdeefb,34,80);
+ const camera=new T.PerspectiveCamera(45,1,0.1,200);
+ scene.add(new T.HemisphereLight(0xffffff,0xbfe6d8,0.78));
+ const sun=new T.DirectionalLight(0xffffff,0.82);sun.position.set(9,16,11);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+ Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:50});sun.shadow.bias=-0.0008;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
+ const amb=new T.AmbientLight(0xffffff,0.18);scene.add(amb);
+ const mc={};
+ const M=(c,o)=>{const k=c+'|'+JSON.stringify(o||{});return mc[k]||(mc[k]=new T.MeshStandardMaterial(Object.assign({color:c,roughness:0.72,metalness:0,flatShading:true},o||{})))};
+ const mesh=(g,m,x,y,z,p,ns)=>{const o=new T.Mesh(g,m);o.position.set(x||0,y||0,z||0);if(!ns){o.castShadow=true;o.receiveShadow=true}if(p)p.add(o);return o};
+ const B=(w,h,d)=>new T.BoxGeometry(w,h,d),C=(a,b,h,s)=>new T.CylinderGeometry(a,b,h,s||12),Sp=(r,w,h)=>new T.SphereGeometry(r,w||12,h||10);
+ const rr=(x,a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+ function tex(text,o){o=Object.assign({w:512,h:128,bg:'#fff',fg:'#15314c',size:62,r:24},o);const cv=document.createElement('canvas');cv.width=o.w;cv.height=o.h;const x=cv.getContext('2d');x.fillStyle=o.bg;rr(x,0,0,o.w,o.h,o.r);x.fill();x.fillStyle=o.fg;x.textAlign='center';x.textBaseline='middle';x.direction='rtl';x.font=`800 ${o.size}px Cairo, Tahoma, sans-serif`;x.fillText(text,o.w/2,o.h/2+4);const t=new T.CanvasTexture(cv);t.anisotropy=4;return t}
+ const sign=(text,w,h,o,p,x,y,z)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex(text,o),transparent:true}));m.position.set(x,y,z);p.add(m);return m};
+ function halo(p,x,y,z,r,col){const m=new T.Mesh(new T.RingGeometry(r*0.8,r,40),new T.MeshBasicMaterial({color:col||0xffffff,transparent:true,opacity:0.7,side:T.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);p.add(m);halos.push(m);return m}
+ function act(o,a,tip){o.userData.action=a;o.userData.tip=tip;clickables.push(o);return o}
+ function flagTex(){const cv=document.createElement('canvas');cv.width=300;cv.height=150;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,300,50);x.fillStyle='#db161b';x.fillRect(0,50,300,50);x.fillStyle='#008000';x.fillRect(0,100,300,50);x.fillStyle='#db161b';x.fillRect(0,0,90,150);
+  x.strokeStyle='#fff';x.lineWidth=4;x.lineCap='round';x.beginPath();x.moveTo(25,14);x.lineTo(65,48);x.moveTo(65,14);x.lineTo(25,48);x.stroke();x.fillStyle='#fff';x.beginPath();x.moveTo(45,16);x.quadraticCurveTo(54,32,45,48);x.quadraticCurveTo(38,32,45,16);x.fill();return new T.CanvasTexture(cv)}
+ const flags=[];
+ function flag(p,x,z,h){const g=new T.Group();g.position.set(x,0,z);p.add(g);mesh(C(0.05,0.06,h,8),M(0xb8c4d0,{metalness:0.4,roughness:0.4}),0,h/2,0,g);mesh(Sp(0.1,8,6),M(0xf2b33d),0,h+0.05,0,g);mesh(C(0.3,0.35,0.15,10),M(0x9aa8b6),0,0.07,0,g);
+  const geo=new T.PlaneGeometry(1.5,0.75,12,1);const f=new T.Mesh(geo,new T.MeshStandardMaterial({map:flagTex(),side:T.DoubleSide,roughness:0.8}));f.position.set(0.78,h-0.42,0);f.castShadow=true;g.add(f);f.userData.base=geo.attributes.position.array.slice();flags.push(f);return g}
+ function person(o){const g=new T.Group(),skin=M(0xf1c7a5),coat=M(o.coat),pants=M(o.pants),scarf=M(o.scarf,{side:T.DoubleSide});
+  mesh(C(0.11,0.1,0.7,8),pants,-0.14,0.35,0,g);mesh(C(0.11,0.1,0.7,8),pants,0.14,0.35,0,g);
+  mesh(B(0.2,0.1,0.32),M(0xffffff),-0.14,0.05,0.05,g);mesh(B(0.2,0.1,0.32),M(0xffffff),0.14,0.05,0.05,g);
+  mesh(C(0.3,0.44,1.0,10),coat,0,1.18,0,g);
+  const arms=[-1,1].map(s=>{const a=new T.Group();a.position.set(0.4*s,1.6,0);mesh(C(0.09,0.08,0.72,8),coat,0,-0.34,0,a);mesh(Sp(0.09,8,6),skin,0,-0.74,0,a);a.rotation.z=0.16*s;g.add(a);return a});
+  mesh(C(0.22,0.44,0.36,12),scarf,0,1.74,0,g);
+  mesh(Sp(0.3,14,12),skin,0,2.04,0,g);
+  mesh(new T.SphereGeometry(0.345,16,12,Math.PI*5/6,Math.PI*4/3),scarf,0,2.06,-0.02,g);
+  mesh(new T.TorusGeometry(0.31,0.04,6,20,Math.PI*1.25),scarf,0,2.06,0.05,g).rotation.set(0,0,-Math.PI*0.125);
+  const eye=M(0x1d2433);mesh(Sp(0.04,6,6),eye,-0.1,2.07,0.27,g,1);mesh(Sp(0.04,6,6),eye,0.1,2.07,0.27,g,1);
+  const ck=M(0xf5a3a3);mesh(Sp(0.05,6,6),ck,-0.17,1.97,0.24,g,1);mesh(Sp(0.05,6,6),ck,0.17,1.97,0.24,g,1);
+  mesh(new T.TorusGeometry(0.07,0.016,6,10,Math.PI),eye,0,1.96,0.285,g,1).rotation.z=Math.PI;
+  if(o.steth){const s=mesh(new T.TorusGeometry(0.22,0.025,6,18,Math.PI*1.4),M(0x5a6b80),0,1.5,0.18,g);s.rotation.set(-0.3,0,Math.PI*0.8);mesh(C(0.06,0.06,0.03,10),M(0xb8c4d0,{metalness:0.5}),0.05,1.3,0.33,g).rotation.x=Math.PI/2}
+  if(o.badge)mesh(B(0.16,0.1,0.02),M(o.badge),0.16,1.52,0.32,g);
+  if(o.cross){mesh(B(0.18,0.05,0.02),M(0xffffff),-0.15,1.45,0.31,g);mesh(B(0.05,0.18,0.02),M(0xffffff),-0.15,1.45,0.31,g)}
+  g.userData.arms=arms;return g}
+ const tree=(p,x,z,s)=>{const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(s||1);mesh(C(0.15,0.2,1,6),M(0x9c7350),0,0.5,0,g);mesh(new T.ConeGeometry(0.9,1.5,7),M(0x47b97e),0,1.5,0,g);mesh(new T.ConeGeometry(0.7,1.2,7),M(0x5fcf92),0,2.3,0,g);p.add(g)};
+ const plant=(p,x,z)=>{mesh(C(0.3,0.24,0.5,8),M(0xffffff),x,0.25,z,p);mesh(new T.IcosahedronGeometry(0.42,0),M(0x4fc488),x,0.85,z,p)};
+
+ /* exterior */
+ const ext=new T.Group();scene.add(ext);
+ mesh(C(34,34,0.4,40),M(0x9fe0b8),0,-0.2,0,ext);
+ mesh(B(4,0.05,14),M(0xf3f6f8),0,0.02,11,ext);
+ const bld=new T.Group();ext.add(bld);act(bld,{type:'enter'},'ادخلي إلى المستشفى');
+ mesh(B(14,6,8),M(0xffffff),0,3,0,bld);mesh(B(14.4,0.7,8.4),M(0x2f9fe0),0,6.35,0,bld);
+ [-1,1].forEach(s=>{mesh(B(5,4.2,7),M(0xe6f8f1),9.5*s,2.1,0,bld);mesh(B(5.3,0.5,7.3),M(0x2fb98f),9.5*s,4.4,0,bld);for(let i=0;i<2;i++)mesh(B(1.3,1.1,0.1),M(0x9ad8f5,{roughness:0.25,metalness:0.2}),9.5*s+(i?1.1:-1.1),2.4,3.53,bld)});
+ const glass=M(0x9ad8f5,{roughness:0.25,metalness:0.2});
+ for(const y of [2.3,4.4])for(let x=-5.4;x<=5.5;x+=2.16){if(y<3&&Math.abs(x)<2)continue;mesh(B(1.4,1.2,0.1),glass,x,y,4.03,bld)}
+ mesh(B(3.2,2.7,0.1),glass,0,1.35,4.04,bld);mesh(B(0.12,2.7,0.12),M(0xffffff),0,1.35,4.1,bld);
+ mesh(B(5.4,0.3,2.6),M(0x2fb98f),0,3.1,5.2,bld);[-2.4,2.4].forEach(x=>mesh(C(0.12,0.12,3,8),M(0xffffff),x,1.5,6.2,bld));
+ const pc=new T.Group();pc.position.set(0,5.05,4.12);bld.add(pc);mesh(C(0.9,0.9,0.12,24),M(0xffffff),0,0,0,pc).rotation.x=Math.PI/2;mesh(B(1.1,0.34,0.2),M(0x2fb98f),0,0,0.08,pc);mesh(B(0.34,1.1,0.2),M(0x2fb98f),0,0,0.08,pc);
+ sign('المستشفى الذكي',5.2,0.62,{w:640,h:80,bg:'#2f9fe0',fg:'#ffffff',size:54,r:8},bld,0,6.35,4.22);
+ flag(ext,4.2,9.2,5.2);
+ [[-9,9],[-12,5],[11,8],[13,3],[-14,-4],[14,-5],[-6,-8],[7,-9],[-16,10],[17,11]].forEach(([x,z],i)=>tree(ext,x,z,0.9+(i%3)*0.25));
+ const clouds=new T.Group();ext.add(clouds);
+ [[-10,14,-12],[8,16,-14],[18,13,-4],[-20,15,2]].forEach(([x,y,z])=>{const c=new T.Group();c.position.set(x,y,z);[[0,0,0,1.6],[1.6,-0.3,0,1.2],[-1.6,-0.3,0,1.1],[0.6,0.6,0,1.1]].forEach(([a,b,d,r])=>mesh(new T.IcosahedronGeometry(r,1),M(0xffffff,{flatShading:false}),a,b,d,c,1));clouds.add(c)});
+
+ /* lobby */
+ const lob=new T.Group();scene.add(lob);
+ mesh(B(20,0.2,14),M(0xf2f8fc),0,-0.1,0,lob);
+ for(let i=-9;i<=9;i+=2)mesh(B(0.04,0.01,14),M(0xdbe9f2),i,0.005,0,lob,1);
+ mesh(B(7,0.03,4.2),M(0xcff3e6),0,0.02,1.4,lob);
+ mesh(B(20,5,0.3),M(0xf9fcff),0,2.5,-7,lob);mesh(B(20,1.2,0.34),M(0xdff2fc),0,0.6,-7,lob);
+ mesh(B(0.3,5,14),M(0xf4fbff),-10,2.5,0,lob);mesh(B(0.34,1.2,14),M(0xdff2fc),-10,0.6,0,lob);
+ mesh(B(0.3,5,14),M(0xf4fbff),10,2.5,0,lob);mesh(B(0.34,1.2,14),M(0xdff2fc),10,0.6,0,lob);
+ const doorX=[5.6,1.9,-1.9,-5.6],labLock=new T.Group();
+ function door(p,x,z,ry,col,label,a,tip){const d=new T.Group();d.position.set(x,0,z);d.rotation.y=ry;p.add(d);
+  mesh(B(2.3,3.3,0.24),M(0xffffff),0,1.65,0,d);
+  const gm=new T.MeshStandardMaterial({color:col,roughness:0.6,flatShading:true,emissive:col,emissiveIntensity:0.08});glowMats.push(gm);
+  mesh(B(1.86,2.95,0.3),gm,0,1.48,0.04,d);mesh(C(0.3,0.3,0.32,20),M(0xcfeefc,{roughness:0.2}),0,2.3,0.06,d).rotation.x=Math.PI/2;
+  mesh(Sp(0.09,8,6),M(0xf2b33d,{metalness:0.4,roughness:0.3}),-0.66,1.35,0.24,d);
+  sign(label,2.5,0.62,{w:640,h:160,bg:'#'+col.toString(16).padStart(6,'0'),fg:'#fff',size:58,r:30},d,0,3.72,0.14);
+  halo(d,0,0.03,1.3,1.0,col);act(d,a,tip);return d}
+ ROOMS.forEach((r,i)=>door(lob,doorX[i],-6.85,0,r.hex,AR(i+1)+' · '+r.name,{type:'room',i},'ادخلي: '+r.name));
+ const ld=door(lob,-9.85,-1.5,Math.PI/2,0xf2b33d,'المختبر التعليمي',{type:'lab'},'المختبر التعليمي');
+ labLock.position.set(0,1.5,0.32);ld.add(labLock);mesh(B(0.5,0.42,0.12),M(0x7a5a1a),0,0,0,labLock);mesh(new T.TorusGeometry(0.17,0.05,6,14,Math.PI),M(0x7a5a1a),0,0.2,0,labLock);
+ const desk=new T.Group();desk.position.set(5.6,0,2.4);lob.add(desk);
+ mesh(B(4,1.1,1.2),M(0xffffff),0,0.55,0,desk);mesh(B(4.3,0.12,1.45),M(0x2fb98f),0,1.16,0,desk);mesh(B(4.02,0.5,0.05),M(0x2f9fe0),0,0.6,0.62,desk);
+ sign('الاستقبال',2.2,0.42,{w:512,h:96,bg:'#2f9fe0',fg:'#fff',size:56,r:12},desk,0,0.62,0.66);
+ mesh(B(0.7,0.45,0.06),M(0x15314c),-1.1,1.45,-0.2,desk);mesh(B(0.62,0.38,0.02),M(0x9ad8f5),-1.1,1.45,-0.16,desk,1);
+ const doc=person({coat:0xffffff,pants:0x2f9fe0,scarf:0x2f9fe0,steth:1,badge:0x2fb98f});doc.position.set(5.6,0,1.2);lob.add(doc);act(doc,{type:'doctor'},'تحدّثي مع الطبيبة');halo(lob,5.6,1.2,3.4,0.6,0x2f9fe0).visible=false;
+ flag(lob,8.6,1.6,3.2);
+ for(let i=0;i<4;i++){const c=new T.Group();c.position.set(-7+i*1.15,0,2.6);lob.add(c);mesh(B(1,0.14,0.9),M(0x9b82e0),0,0.5,0,c);mesh(B(1,0.85,0.14),M(0x9b82e0),0,0.92,0.4,c);[-0.4,0.4].forEach(a=>mesh(C(0.04,0.04,0.45,6),M(0x8a95a8),a,0.22,0,c))}
+ mesh(B(5,0.08,0.9),M(0xd8cff5),-5.3,0.02,2.6,lob,1);
+ plant(lob,9.2,-6.2);plant(lob,-9.2,-6.2);plant(lob,9.2,6);plant(lob,-9.2,6);
+ const board=new T.Group();board.position.set(9.84,2.6,-1.5);board.rotation.y=-Math.PI/2;lob.add(board);
+ mesh(B(3.4,2.2,0.08),M(0xffffff),0,0,0,board);sign('خريطة المستشفى',3,0.4,{w:640,h:90,bg:'#15314c',fg:'#fff',size:48,r:10},board,0,0.82,0.05);
+ ROOMS.forEach((r,i)=>mesh(B(0.62,0.62,0.04),M(r.hex),1.08-i*0.72,0.15,0.05,board,1));mesh(B(1.4,0.5,0.04),M(0x2fb98f),0.4,-0.65,0.05,board,1);mesh(B(0.62,0.5,0.04),M(0xf2b33d),-1.08,-0.65,0.05,board,1);
+ explorer=person({coat:0x2fb98f,pants:0x7655d0,scarf:0xffffff});explorer.scale.setScalar(0.72);lob.add(explorer);explorer.visible=false;
+
+ /* rooms */
+ function shell(r){const g=new T.Group();scene.add(g);const soft=new T.Color(r.hex).lerp(new T.Color(0xffffff),0.82);
+  mesh(B(12,0.2,10),M(0xf3f8fb),0,-0.1,0,g);mesh(B(12,5,0.3),M(soft.getHex()),0,2.5,-5,g);mesh(B(0.3,5,10),M(0xf7fbfd),-6,2.5,0,g);mesh(B(0.3,5,10),M(0xf7fbfd),6,2.5,0,g);
+  mesh(B(12,0.3,0.34),M(r.hex),0,1.1,-5,g);mesh(B(0.34,0.3,10),M(r.hex),-6,1.1,0,g);mesh(B(0.34,0.3,10),M(r.hex),6,1.1,0,g);
+  sign(r.name,4.4,0.8,{w:768,h:140,bg:'#ffffff',fg:r.color,size:66,r:30},g,0,3.4,-4.82);
+  mesh(B(0.1,1.8,2.6),M(0xffffff),-5.82,2.7,-1,g);mesh(B(0.1,1.5,2.3),M(0xbfe9fb,{roughness:0.2}),-5.78,2.7,-1,g,1);
+  plant(g,5,-4.2);return g}
+ function table(g){mesh(B(2.8,0.14,1.6),M(0xffffff),0,1.0,0,g);[[-1.25,-0.65],[1.25,-0.65],[-1.25,0.65],[1.25,0.65]].forEach(([x,z])=>mesh(C(0.06,0.06,1,8),M(0xb8c4d0),x,0.5,z,g));mesh(B(2.82,0.06,1.62),M(0xe6eef4),0,0.92,0,g)}
+ const clear=(c,o)=>M(c,Object.assign({transparent:true,opacity:0.5,roughness:0.15,flatShading:false},o||{}));
+ const rooms=[];
+ { const r=ROOMS[0],g=shell(r);table(g);const ins=new T.Group();ins.position.set(0,1.07,0);g.add(ins);
+  const b=new T.Group();b.position.x=-0.25;ins.add(b);
+  mesh(C(0.34,0.36,0.95,20),clear(0xdff1fd),0,0.48,0,b);mesh(C(0.3,0.32,0.62,20),M(0xff8fae,{flatShading:false,roughness:0.3}),0,0.33,0,b);
+  mesh(C(0.17,0.3,0.18,20),clear(0xdff1fd),0,1.04,0,b);mesh(C(0.2,0.2,0.22,20),M(0x2f7fd0),0,1.23,0,b);
+  const lab=new T.Mesh(new T.CylinderGeometry(0.365,0.37,0.34,24,1,true),new T.MeshStandardMaterial({map:tex('دواء سائل',{w:512,h:128,bg:'#ffffff',fg:'#2f7fd0',size:56,r:0}),side:T.DoubleSide}));lab.position.y=0.6;lab.rotation.y=-Math.PI/2;b.add(lab);
+  const cup=new T.Group();cup.position.set(0.55,0,0.2);ins.add(cup);mesh(C(0.16,0.12,0.26,16),clear(0xffffff),0,0.13,0,cup);mesh(C(0.14,0.115,0.1,16),M(0xff8fae,{flatShading:false}),0,0.06,0,cup);
+  halo(g,0,1.09,0,1.1,r.hex);act(ins,{type:'inspect'},'افحصي العبوة');rooms.push({g,ins,c:V(0,1.6,0),view:{t:V(0,1.3,0),th:0.3,ph:1.17,r:7.6}})}
+ { const r=ROOMS[1],g=shell(r);table(g);const ins=new T.Group();ins.position.set(0,1.07,0);g.add(ins);
+  const inh=new T.Group();inh.position.set(0.55,0,0);inh.rotation.y=-0.5;ins.add(inh);
+  mesh(B(0.36,0.78,0.36),M(0x38b878),0,0.39,0,inh);mesh(B(0.36,0.28,0.48),M(0x24965d),0,0.14,0.36,inh);mesh(C(0.13,0.13,0.62,16),M(0xd5dde8,{metalness:0.35,roughness:0.35}),0,0.95,0,inh);
+  const lu=new T.Group();lu.position.set(-0.55,0.05,0);ins.add(lu);mesh(C(0.25,0.32,0.08,14),M(0xffffff),0,0,0,lu);mesh(C(0.03,0.03,0.4,6),M(0xb8c4d0),0,0.22,0,lu);
+  const pink=M(0xf48ea6,{flatShading:false,roughness:0.5}),tr=M(0xd2667f);
+  mesh(C(0.07,0.07,0.5,10),tr,0,1.05,0,lu);[-1,1].forEach(s=>{const lb=mesh(Sp(0.3,14,12),pink,0.3*s,0.68,0,lu);lb.scale.set(0.95,1.45,0.8);mesh(C(0.045,0.045,0.32,8),tr,0.13*s,0.83,0,lu).rotation.z=-0.9*s});
+  halo(g,0,1.09,0,1.2,r.hex);act(ins,{type:'inspect'},'افحصي الجهاز والرئتين');rooms.push({g,ins,c:V(0,1.6,0),view:{t:V(0,1.3,0),th:0.3,ph:1.17,r:7.6}})}
+ { const r=ROOMS[2],g=shell(r);table(g);const ins=new T.Group();ins.position.set(0,1.07,0);g.add(ins);
+  const pk=mesh(B(0.62,0.82,0.08),M(0xf7cf3f),-0.15,0.42,-0.15,ins);pk.rotation.set(-0.2,0.3,0);
+  const lt=new T.Mesh(new T.PlaneGeometry(0.5,0.24),new T.MeshBasicMaterial({map:tex('مسحوق',{w:256,h:110,bg:'#ffffff',fg:'#a87800',size:52,r:10})}));lt.position.z=0.045;pk.add(lt);
+  mesh(C(0.5,0.42,0.06,20),M(0xffffff),0.35,0.03,0.25,ins);mesh(new T.ConeGeometry(0.36,0.24,10),M(0xfff3d1),0.35,0.18,0.25,ins);
+  const grain=M(0xf2dc8f);for(let i=0;i<22;i++){const a=i*2.4,rad=0.08+(i%7)*0.055;mesh(new T.IcosahedronGeometry(0.025,0),grain,0.35+Math.cos(a)*rad,0.075+Math.random()*0.04,0.25+Math.sin(a)*rad,ins,1)}
+  const cup=new T.Group();cup.position.set(1.05,1.07,-0.35);g.add(cup);mesh(C(0.2,0.16,0.42,18),clear(0xffffff),0,0.21,0,cup);mesh(C(0.18,0.15,0.3,18),clear(0x8fd3ff,{opacity:0.6}),0,0.16,0,cup);
+  sign('للعرض فقط',0.8,0.22,{w:256,h:72,bg:'#15314c',fg:'#fff',size:36,r:14},g,1.05,1.75,-0.35);
+  halo(g,0,1.09,0,1.1,r.hex);act(ins,{type:'inspect'},'افحصي المسحوق');rooms.push({g,ins,c:V(0,1.45,0),view:{t:V(0,1.3,0),th:0.3,ph:1.17,r:7.6}})}
+ { const r=ROOMS[3],g=shell(r);const bed=new T.Group();bed.position.set(-1.6,0,-1.6);g.add(bed);
+  mesh(B(2,0.2,3.6),M(0xc9d3de),0,0.62,0,bed);mesh(B(1.9,0.28,3.4),M(0xffffff),0,0.86,0,bed);mesh(B(1.92,0.12,2.2),M(0x9a6ad8),0,1.03,0.55,bed);mesh(B(1.2,0.18,0.6),M(0xf3f0ff),0,1.08,-1.3,bed);
+  mesh(B(2.1,1.1,0.12),M(0x9a6ad8),0,1.0,-1.82,bed);mesh(B(2.1,0.6,0.12),M(0x9a6ad8),0,0.85,1.82,bed);[[-0.9,-1.7],[0.9,-1.7],[-0.9,1.7],[0.9,1.7]].forEach(([x,z])=>mesh(C(0.05,0.05,0.55,6),M(0x8a95a8),x,0.28,z,bed));
+  const ins=new T.Group();ins.position.set(0.3,0,-1.2);g.add(ins);
+  mesh(C(0.035,0.035,2.6,8),M(0xb8c4d0,{metalness:0.4,roughness:0.35}),0,1.3,0,ins);[0,1,2,3,4].forEach(k=>{const a=k/5*Math.PI*2;const l=mesh(B(0.5,0.05,0.06),M(0x9aa8b6),Math.cos(a)*0.22,0.08,Math.sin(a)*0.22,ins);l.rotation.y=-a;mesh(Sp(0.05,6,6),M(0x5a6b80),Math.cos(a)*0.45,0.05,Math.sin(a)*0.45,ins)});
+  mesh(B(0.5,0.04,0.04),M(0xb8c4d0,{metalness:0.4}),0,2.58,0,ins);
+  mesh(B(0.38,0.56,0.12),clear(0xf3ecff,{opacity:0.6}),-0.2,2.2,0,ins);mesh(B(0.3,0.36,0.08),M(0xc9b2f3,{flatShading:false}),-0.2,2.13,0,ins);mesh(C(0.05,0.05,0.16,10),clear(0xffffff),-0.2,1.84,0,ins);
+  const curve=new T.CatmullRomCurve3([new T.Vector3(-0.2,1.76,0),new T.Vector3(-0.3,1.3,0.2),new T.Vector3(-0.9,1.1,0.3),new T.Vector3(-1.4,1.12,0.2)]);
+  mesh(new T.TubeGeometry(curve,24,0.018,6,false),M(0xd9cdf5,{flatShading:false}),0,0,0,ins);
+  const nurse=person({coat:0x9a6ad8,pants:0x7a4cc4,scarf:0xffffff,cross:1});nurse.position.set(1.2,0,0.4);nurse.rotation.y=-0.35;g.add(nurse);rooms.nurse=nurse;
+  halo(g,0.3,0.03,-1.2,0.75,r.hex);act(ins,{type:'inspect'},'افحصي حامل السوائل');rooms.push({g,ins,c:V(0.3,1.7,-1.2),view:{t:V(-0.4,1.3,-0.6),th:0.35,ph:1.15,r:8.6}})}
+ rooms.forEach(o=>o.ins.userData.rot0=o.ins.rotation.clone());
+ W={T,renderer,scene,camera,ext,lob,rooms,doc,labLock,clouds,sun,ray:new T.Raycaster(),ndc:new T.Vector2()};
+ cam.t=V(0,3,0);cam.gt=V(0,3,0);
+}
+
+/* camera views */
+const VIEW={exterior:{t:[0,3,0],th:0.55,ph:1.22,r:25,min:14,max:36},lobby:{t:[0,1.4,-0.6],th:0,ph:1.12,r:16,min:7,max:23}};
+function setView(t,th,ph,r,mn,mx,instant){if(!has3D)return;cam.gt.copy(t);cam.gth=th;cam.gph=ph;cam.gr=r;cam.rmin=mn;cam.rmax=mx;if(instant){cam.t.copy(t);cam.th=th;cam.ph=ph;cam.r=r}}
+function viewFor(w,instant){if(!has3D)return;const T=W.T;
+ if(w==='exterior'||w==='lobby'){const v=VIEW[w];if(w==='lobby'&&S.free){setView(new T.Vector3(ex.x,1.2,ex.z),0,1.05,9,5,16,instant);return}setView(new T.Vector3(...v.t),v.th,v.ph,v.r,v.min,v.max,instant)}
+ else{const v=W.rooms[w].view;setView(v.t,v.th,v.ph,v.r,3.5,12,instant)}}
+function show3D(w){if(!has3D)return;W.ext.visible=w==='exterior';W.lob.visible=w==='lobby';W.rooms.forEach((o,i)=>o.g.visible=w===i);explorer.visible=w==='lobby'&&S.free;endInspect(true);viewFor(w,true)}
+
+/* ================= navigation ================= */
+const fade=$('fade');
+function go(w){if(w===S.where&&w!=='lobby')return;sfx.door();
+ const doIt=()=>{S.where=w;show3D(w);$('start').hidden=w!=='exterior';$('hud').hidden=w==='exterior';$('say').hidden=true;$('hint').hidden=true;
+  if(typeof w==='number'){openRoom(w)}else{$('panel').hidden=true;layoutView()}
+  $('dpad').hidden=!(S.free&&w==='lobby');updateHUD();
+  if(w==='lobby'){if(!S.metDoc){S.metDoc=true;speak(MISSION,[{t:'لنبدأ المهمة',a:'closeSay'},{t:'افتحي الخريطة',a:'map'}])}else if(allStars()&&!S.unlockedSaid&&!S.lab.done){S.unlockedSaid=true;speak('رائع! جمعتِ النجوم الأربع، وفُتح المختبر التعليمي. ادخلي من الباب الذهبي.',[{t:'إلى المختبر',a:'lab'}])}if(!has3D&&$('say').hidden)openMap()}
+  if(!S.t0&&w!=='exterior')S.t0=Date.now();};
+ if(reduced||!has3D){doIt();return}
+ fade.classList.add('on');setTimeout(()=>{doIt();requestAnimationFrame(()=>fade.classList.remove('on'))},230)}
+const allStars=()=>S.stars.every(Boolean);
+function speak(text,btns,who){$('sayWho').textContent=who||'د. ريم';$('sayAv').innerHTML=face(who&&who.includes('الممرضة')?'nurse':'doc');$('sayTx').textContent=text;
+ $('sayRow').innerHTML=(btns||[{t:'تابعي',a:'closeSay'}]).map((b,i)=>`<button class="btn ${i?'b-soft':'b-main'}" data-act="${b.a}">${b.t}</button>`).join('');$('say').hidden=false;
+ if(has3D&&W.doc)W.doc.userData.wave=2.2}
+
+/* ================= HUD ================= */
+function progress(){return Math.round((S.stars.filter(Boolean).length+(S.lab.done?1:0))/5*100)}
+function updateHUD(){$('stars').innerHTML=S.stars.map((s,i)=>`<span title="${ROOMS[i].name}" aria-label="${ROOMS[i].name}: ${s?'مكتملة':'لم تكتمل'}">${s?IC.star:IC.star0}</span>`).join('');
+ const p=progress();$('barFill').style.width=p+'%';$('pct').textContent=AR(p)+'٪';
+ $('where').textContent=S.where==='lobby'?'الاستقبال':typeof S.where==='number'?ROOMS[S.where].name:'';
+ $('tChip').hidden=!S.teacher;if(has3D)W.labLock.visible=!(allStars()||S.teacher);renderMap()}
+function renderMap(){const here=S.where;const cell=(cls,st,act,ic,label)=>`<button class="${cls}" style="${st}" data-act="${act}">${ic}<span>${label}</span></button>`;
+ const locked=!(allStars()||S.teacher);
+ $('mapG').innerHTML=ROOMS.map((r,i)=>cell((here===i?'here ':'')+(S.stars[i]?'done':''),`--rc:${r.color};--rs:${r.soft}`,'room'+i,IC[r.icon],AR(i+1)+'. '+r.name)).join('')+
+ cell('wide'+(here==='lobby'?' here':''),'--rc:#2f9fe0;--rs:#e2f3fc','lobby',IC.home,'الاستقبال')+
+ cell('wide'+(locked?' lock':'')+(S.lab.done?' done':''),'--rc:#f2b33d;--rs:#fff4d9','lab',IC.lab,'المختبر التعليمي'+(locked?' (مغلق)':''))}
+function openMap(){renderMap();openOv('mapOv')}
+
+/* ================= overlays ================= */
+let lastFocus=null;
+function openOv(id){lastFocus=document.activeElement;document.querySelectorAll('.ov').forEach(o=>{if(o.id!==id)o.hidden=true});$(id).hidden=false;const f=$(id).querySelector('button');if(f)f.focus({preventScroll:true})}
+function closeOv(){let any=false;document.querySelectorAll('.ov').forEach(o=>{if(!o.hidden){o.hidden=true;any=true}});if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true});return any}
+
+/* ================= rooms ================= */
+function openRoom(i){const p=$('panel');p.hidden=false;renderRoom(i);p.scrollTop=0;layoutView();
+ if(!S.stars[i]&&!has3D){clearTimeout(insTimer);insTimer=setTimeout(()=>{markObserved(i)},3000)}}
+function markObserved(i){if(RS[i].observed)return;RS[i].observed=true;if(inspect&&S.where===i&&!S.stars[i]){$('insReady').hidden=false;sfx.click()}if(S.where===i&&RS[i].phase==='observe')renderRoom(i)}
+function renderRoom(i){const r=ROOMS[i],st=RS[i],done=S.stars[i];
+ let h=`<div class="ph" style="--rc:${r.color};--rs:${r.soft}"><span class="num">${AR(i+1)}</span><div><small>المحطة ${AR(i+1)} من ٤</small><h2>${r.name}</h2></div><button class="x" data-act="lobby" aria-label="العودة إلى الاستقبال">✕</button></div><div class="pb" style="--rc:${r.color};--rs:${r.soft}">`;
+ h+=`<div class="bub"><span class="av">${face(r.av)}</span><p><b>${r.who}:</b> ${r.intro}</p></div>`;
+ if(!done&&st.phase==='observe'){const ready=st.observed||S.teacher;
+  h+=`<div class="big2d" aria-hidden="true">${IC[r.icon]}</div><div><div class="lbl">لاحظي</div><ul class="obs">${r.observe.map(o=>`<li>${o}</li>`).join('')}</ul></div><div class="pred"><b>${r.predict}</b> فكّري ثم ناقشي زميلتك.</div>
+  <div class="acts"><button class="btn b-soft only3d" data-act="inspect">افحصي المجسم</button><button class="btn b-main" data-act="ready" ${ready?'':'disabled'}>أنا مستعدة للسؤال</button></div>${ready?'':`<p class="wait">${has3D?'افحصي المجسم ودوّريه قليلًا ليظهر السؤال.':'تأمّلي الصورة قليلًا ليظهر السؤال.'}</p>`}`}
+ else if(!done){h+=`<div class="big2d" aria-hidden="true">${IC[r.icon]}</div><p class="q">${r.q}</p><div class="opts" role="group" aria-label="الخيارات">${r.order.map(k=>{const o=r.opts[k];return `<button class="opt${st.bad.includes(k)?' bad':''}" data-act="opt" data-k="${k}" ${st.bad.includes(k)?'disabled':''}>${IC[o.ic]}<span>${o.t}</span></button>`}).join('')}</div>`;
+  if(st.wrong)h+=`<div class="fb no" role="alert">فكّري مرة أخرى، أنتِ قادرة على اكتشاف الإجابة.${st.wrong>1||st.bad.length?`<br><span style="font-weight:600">${r.hint}</span>`:''}</div>`;
+  h+=`<button class="btn b-soft only3d" data-act="inspect">انظري إلى المجسم مرة أخرى</button>`}
+ else{const nx=nextRoom(i);
+  h+=`<div class="fb ok" role="status">${st.wrong?'ملاحظة رائعة!':'أحسنتِ يا مستكشفة العلوم!'} حصلتِ على نجمة علمية.</div>
+  <div class="info"><h3>المعلومة العلمية</h3><p>${r.info}</p></div>
+  <div class="badge">${IC.medal}<div><div class="lbl">شارة الإنجاز</div>${r.badge}</div></div>
+  <div class="pred">الاستدلال: ما الذي ساعدكِ على الوصول إلى الإجابة؟ شاركي معلمتك وزميلاتك.</div>
+  <div class="acts">${nx>-1?`<button class="btn b-main" data-act="room${nx}">الغرفة التالية</button>`:(allStars()||S.teacher)?`<button class="btn b-gold" data-act="lab">إلى المختبر</button>`:''}<button class="btn b-soft" data-act="lobby">العودة إلى الاستقبال</button></div>`}
+ h+='</div>';$('panel').innerHTML=h;$('panel').style.setProperty('--rc',r.color)}
+function nextRoom(i){for(let k=1;k<=4;k++){const j=(i+k)%4;if(!S.stars[j])return j}return -1}
+function answer(i,k,btn){const r=ROOMS[i],st=RS[i];if(S.stars[i])return;
+ if(r.opts[k].ok){S.stars[i]=true;st.phase='done';save();sfx.star();const b=btn.getBoundingClientRect();confetti(90,b.left+b.width/2,b.top);btn.classList.add('good');setTimeout(()=>{renderRoom(i);updateHUD()},reduced?0:450);updateHUD()}
+ else{st.wrong++;st.bad.push(k);sfx.no();renderRoom(i)}}
+
+/* ================= inspect ================= */
+function startInspect(){if(!has3D||typeof S.where!=='number')return;const o=W.rooms[S.where];inspect=o;insMoves=0;
+ setView(o.c,cam.gth,1.2,3.4,1.6,6,false);$('insp').hidden=false;$('insReady').hidden=!(RS[S.where].observed||S.teacher)||S.stars[S.where]||RS[S.where].phase!=='observe';$('panel').classList.add('dim');layoutView();
+ clearTimeout(insTimer);const i=S.where;insTimer=setTimeout(()=>markObserved(i),5000)}
+function endInspect(silent){if(!inspect)return;inspect=null;insSpin=false;$('spinBtn').setAttribute('aria-pressed','false');$('insp').hidden=true;$('panel').classList.remove('dim');layoutView();if(!silent&&typeof S.where==='number')viewFor(S.where,false)}
+
+/* ================= lab ================= */
+const LB={level:1,keys:[],cards:[],targets:[],placed:{},sel:null,checked:false,q:null};
+const LV=['المستوى العلاجي','المستوى الأساسي','المستوى الإثرائي'];
+const LVd=['مطابقة صورتين مع تلميحات.','مطابقة الصور الأربع بأوصافها.','مطابقة الصور الأربع، ثم سؤال تفكير.'];
+const EQ={q:'لماذا تختلف طرق إعطاء الأدوية؟',o:['لأن كل دواء يحتاج أن يصل إلى الجسم بالطريقة المناسبة التي يحددها المختص','لأن بعض الأدوية ألوانها أجمل من غيرها','لأن المريض يختار الطريقة التي يحبها بنفسه'],ok:0,ex:'بعض الأدوية تُشرب عن طريق الفم، وبعضها يُستنشق ليصل إلى الرئتين، وبعضها يعطيه الطاقم الطبي عبر الدم. المختص هو من يحدد الطريقة المناسبة.'};
+const EQo=shuffle([0,1,2]);
+function labOpen(level){if(!(allStars()||S.teacher)){closeOv();speak(`اجمعي النجوم الأربع أولًا لفتح المختبر. معكِ الآن ${AR(S.stars.filter(Boolean).length)} من ٤.`,[{t:'افتحي الخريطة',a:'map'},{t:'حسنًا',a:'closeSay'}]);return}
+ $('say').hidden=true;labSetup(level??LB.level);openOv('labOv')}
+function labSetup(level){LB.level=level;LB.keys=level===0?['liquid','inhaler']:['liquid','inhaler','powder','drip'];LB.cards=shuffle(LB.keys.slice());LB.targets=shuffle(LB.keys.slice());LB.placed={};LB.sel=null;LB.checked=false;LB.q=null;renderLab()}
+function renderLab(){const placedK=Object.values(LB.placed);const n=LB.keys.length;let c=0;LB.targets.forEach(t=>{if(LB.placed[t]===t)c++});
+ let h=`<div class="lv" role="group" aria-label="المستوى">${LV.map((l,i)=>`<button data-act="lv${i}" aria-pressed="${LB.level===i}">${l}</button>`).join('')}</div>
+ <p><b>${LVd[LB.level]}</b> اسحبي كل صورة إلى الوصف المناسب، أو اضغطي الصورة ثم اضغطي مكانها.</p>
+ <div class="pool" aria-label="الصور">${LB.cards.filter(k=>!placedK.includes(k)).map(k=>`<button class="mcard${LB.sel===k?' sel':''}" data-k="${k}" aria-label="صورة ${ROOMS.find(r=>r.key===k).name}" aria-pressed="${LB.sel===k}">${IC[MATCH[k].ic]}</button>`).join('')||'<span class="wait">وُضعت كل الصور.</span>'}</div>
+ <div class="tg">${LB.targets.map(t=>{const k=LB.placed[t];const cls=LB.checked?(k===t?' ok':' bad'):'';return `<div class="trow${cls}"><div><p>${MATCH[t].d}</p>${LB.level===0&&MATCH[t].h?`<small>${MATCH[t].h}</small>`:''}${LB.checked&&k!==t?`<div class="fix">${IC[MATCH[t].ic]} الصورة الصحيحة</div>`:''}</div><button class="slot${k?' full':''}${LB.sel&&!k?' ready':''}" data-t="${t}" aria-label="${k?'مكان فيه صورة، اضغطي لإرجاعها':'ضعي الصورة هنا'}">${k?IC[MATCH[k].ic]:'ضعي الصورة هنا'}</button></div>`}).join('')}</div>`;
+ if(!LB.checked)h+=`<button class="btn b-main" data-act="check" ${placedK.length<n?'disabled':''}>تحقّقي من إجاباتي</button>`;
+ else{h+=`<div class="score">${IC.medal.replace('viewBox','width="48" height="48" viewBox')}<div><div class="lbl">نتيجة المطابقة</div><b>${AR(c)} / ${AR(n)}</b> ${c===n?'مطابقة صحيحة كاملة!':'راجعي الأماكن البرتقالية ثم صحّحيها.'}</div></div>`;
+  if(c<n)h+=`<button class="btn b-main" data-act="fix">صحّحي أخطائي</button>`;
+  if(LB.level===2&&c===n){h+=`<div class="tsec"><h3>سؤال تفكير: ${EQ.q}</h3><div class="tg">${EQo.map(k=>`<button class="btn ${LB.q===null?'b-soft':k===EQ.ok?'b-mint':k===LB.q?'b-soft':'b-soft'}" style="justify-content:flex-start;text-align:start;${LB.q!==null&&k===LB.q&&k!==EQ.ok?'opacity:.5':''}" data-act="eq${k}" ${LB.q===EQ.ok?'disabled':''}>${EQ.o[k]}</button>`).join('')}</div>${LB.q===null?'':LB.q===EQ.ok?`<p class="fb ok" style="margin-top:10px">أحسنتِ يا مستكشفة العلوم! ${EQ.ex}</p>`:`<p class="fb no" style="margin-top:10px">فكّري مرة أخرى، أنتِ قادرة على اكتشاف الإجابة.</p>`}</div>`}
+  const canEnd=LB.level<2||c<n||LB.q===EQ.ok;
+  h+=`<div class="acts">${canEnd?`<button class="btn b-gold" data-act="finish">أنهي الرحلة</button>`:''}${LB.level<2?`<button class="btn b-soft" data-act="lv${LB.level+1}">جرّبي المستوى التالي</button>`:''}<button class="btn b-soft" data-act="lv${LB.level}">أعيدي النشاط</button></div>`}
+ $('labB').innerHTML=h}
+function place(k,t){if(LB.checked)return;for(const x in LB.placed)if(LB.placed[x]===k)delete LB.placed[x];LB.placed[t]=k;LB.sel=null;sfx.click();renderLab()}
+function labCheck(){LB.checked=true;let c=0;LB.targets.forEach(t=>{if(LB.placed[t]===t)c++});const n=LB.keys.length;
+ if(!S.lab.done||LB.level>=S.lab.level||c/n>S.lab.c/Math.max(1,S.lab.n)){S.lab={done:true,c,n,level:LB.level}}save();updateHUD();
+ if(c===n){sfx.ok();confetti(120)}else sfx.no();renderLab();const sc=document.querySelector('#labB .score');if(sc)sc.scrollIntoView({block:'center',behavior:reduced?'auto':'smooth'})}
+let drag=null,dragEnd=0;const ghost=$('ghost');
+$('labB').addEventListener('pointerdown',e=>{const cd=e.target.closest('.mcard');if(!cd||LB.checked)return;drag={el:cd,k:cd.dataset.k,x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};try{cd.setPointerCapture(e.pointerId)}catch(_){}});
+$('labB').addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.moved=true;ghost.innerHTML=IC[MATCH[drag.k].ic];ghost.hidden=false;drag.el.classList.add('dragging')}
+ if(drag.moved){e.preventDefault();ghost.style.transform=`translate(${e.clientX-48}px,${e.clientY-48}px)`;document.querySelectorAll('.slot.over').forEach(s=>s.classList.remove('over'));const s=document.elementFromPoint(e.clientX,e.clientY);const sl=s&&s.closest('.slot');if(sl)sl.classList.add('over')}});
+function endDrag(e,cancel){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;ghost.hidden=true;d.el.classList.remove('dragging');
+ if(d.moved){dragEnd=Date.now();if(!cancel){const s=document.elementFromPoint(e.clientX,e.clientY);const sl=s&&s.closest('.slot');if(sl)place(d.k,sl.dataset.t)}document.querySelectorAll('.slot.over').forEach(s=>s.classList.remove('over'))}}
+$('labB').addEventListener('pointerup',e=>endDrag(e,false));$('labB').addEventListener('pointercancel',e=>endDrag(e,true));
+$('labB').addEventListener('click',e=>{if(Date.now()-dragEnd<350)return;const cd=e.target.closest('.mcard');if(cd){LB.sel=LB.sel===cd.dataset.k?null:cd.dataset.k;sfx.click();renderLab();const n=document.querySelector(LB.sel?'.slot.ready':'.mcard');if(n&&e.detail===0)n.focus();return}
+ const sl=e.target.closest('.slot');if(sl&&!LB.checked){const t=sl.dataset.t;if(LB.sel)place(LB.sel,t);else if(LB.placed[t]){delete LB.placed[t];sfx.click();renderLab()}}});
+
+/* ================= finish ================= */
+function finish(){closeOv();const st=S.stars.filter(Boolean).length;
+ $('finB').innerHTML=`<h1>تهانينا! لقد أصبحتِ مستكشفة صحية صغيرة.</h1>
+ <div class="kpis"><div class="kpi"><b>${AR(st)} / ٤</b><span>النجوم المكتسبة</span></div><div class="kpi"><b>${AR(st)} / ٤</b><span>المحطات المكتملة</span></div><div class="kpi"><b>${S.lab.done?AR(S.lab.c)+' / '+AR(S.lab.n):'—'}</b><span>نتيجة المطابقة${S.lab.done?' · '+LV[S.lab.level].replace('المستوى ',''):''}</span></div></div>
+ <div><div class="lbl" style="margin-bottom:8px">ماذا تعلّمتِ؟ طرق مختلفة لإعطاء الأدوية</div><div class="sum">${ROOMS.map(r=>`<div class="sc" style="--rc:${r.color};--rs:${r.soft}">${IC[r.icon]}<p><b>${r.name}</b>${r.route}</p></div>`).join('')}</div></div>
+ <p class="warn" role="note">الأدوية لا تُستخدم إلا بتوجيه المختص وإشراف شخص بالغ مسؤول.</p>
+ <div class="cert"><h3>شهادة إكمال</h3><p>أكملت المستكشفة الصغيرة رحلة «العقاقير كأدوية» في المستشفى الذكي، وميّزت بين الطرق المختلفة لإعطاء الأدوية.</p><div class="bdg">${ROOMS.map((r,i)=>S.stars[i]?`<span>${r.badge}</span>`:'').join('')}</div><p class="wait" style="margin-top:8px">${new Date().toLocaleDateString('ar-OM',{year:'numeric',month:'long',day:'numeric'})}${S.timer&&S.t0?' · المدة '+fmtT():''}</p></div>
+ <div class="acts"><button class="btn b-main" data-act="replay">أعيدي الرحلة</button><button class="btn b-soft" data-act="closefin">العودة إلى المستشفى</button></div>`;
+ openOv('finOv');sfx.ok();confetti(200);setTimeout(()=>confetti(120,innerWidth*0.25,innerHeight*0.3),500);setTimeout(()=>confetti(120,innerWidth*0.75,innerHeight*0.3),900)}
+function resetAll(){S.stars=[false,false,false,false];S.lab={done:false,c:0,n:0,level:1};S.metDoc=false;S.unlockedSaid=false;S.t0=0;RS.forEach(r=>Object.assign(r,{phase:'observe',observed:false,wrong:0,bad:[]}));ROOMS.forEach(r=>r.order=shuffle([0,1,2]));save();closeOv();updateHUD()}
+
+/* ================= teacher ================= */
+let confirmReset=false;
+function renderTeacher(){const sw=(k,l)=>`<div class="sw"><span>${l}</span><button class="tog" data-act="t-${k}" aria-pressed="${!!S[k]}" aria-label="${l}"></button></div>`;
+ $('tB').innerHTML=`${sw('teacher','تفعيل وضع العرض الصفي (فتح كل المحطات والمختبر دون انتظار)')}${sw('sound','المؤثرات الصوتية')}
+ <div class="tgo"><button class="btn b-soft" data-act="fs">العرض بملء الشاشة</button><button class="btn b-soft" data-act="t-reset">${confirmReset?'اضغطي مرة أخرى للتأكيد':'إعادة ضبط النشاط'}</button></div>
+ <div class="tsec"><h3>الهدف التعليمي</h3><p>أن تميّز الطالبة بين الطرق المختلفة لإعطاء الأدوية من خلال الصور والنماذج الافتراضية تمييزًا صحيحًا.</p><p class="qopts">العلوم · الصف الرابع · الفصل الأول · وحدة الإنسان والحيوان · الدرس ١-٥ العقاقير كأدوية · كتاب الطالب ص ٣٠–٣١ · ٤–٥ دقائق</p></div>
+ <div class="tsec"><h3>الانتقال المباشر</h3><div class="tgo"><button class="btn b-soft" data-act="lobby">الاستقبال</button>${ROOMS.map((r,i)=>`<button class="btn b-soft" data-act="room${i}">${AR(i+1)}. ${r.name}</button>`).join('')}<button class="btn b-gold" data-act="lab">المختبر</button></div></div>
+ <div class="tsec"><h3>أسئلة المحطات (دون الإجابات)</h3><ol>${ROOMS.map(r=>`<li><b>${r.q}</b><div class="qopts">${r.opts.map(o=>o.t).join(' · ')}</div></li>`).join('')}</ol></div>
+ <div class="tsec"><h3>ملخص المحطات على هذا الجهاز</h3><ul>${ROOMS.map((r,i)=>`<li>${S.stars[i]?'★ مكتملة':'☆ لم تكتمل'}: <b>${r.name}</b> · ${r.info}</li>`).join('')}<li>المختبر: ${S.lab.done?`${AR(S.lab.c)} / ${AR(S.lab.n)} (${LV[S.lab.level]})`:'لم يُحل بعد'}</li></ul><p class="qopts">يُعرض التقدم على هذا الجهاز فقط، ولا تُرسل أي بيانات.</p></div>
+ <div class="tsec"><h3>أسئلة المناقشة الصفية</h3><ol><li>لماذا لا نستخدم الدواء إلا بتوجيه المختص؟</li><li>ما الفرق في الشكل بين الدواء السائل والدواء المسحوق؟</li><li>لماذا يرتبط جهاز الاستنشاق بالجهاز التنفسي؟</li><li>لماذا يعطي الطاقم الطبي السائل المتقطر داخل المستشفى فقط؟</li><li>ماذا نفعل إذا وجدنا دواءً في البيت؟</li></ol></div>
+ <div class="tsec"><h3>معاينة مستويات المختبر</h3><div class="tgo">${LV.map((l,i)=>`<button class="btn b-soft" data-act="tlv${i}">${l}</button>`).join('')}</div></div>`}
+
+/* ================= events ================= */
+function fmtT(){const s=Math.floor((Date.now()-S.t0)/1000);return AR(String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))}
+setInterval(()=>{if(S.timer&&S.t0)$('timer').textContent=fmtT()},1000);
+function setSound(v){S.sound=v;document.querySelectorAll('[data-act=sound]').forEach(b=>b.setAttribute('aria-pressed',v));document.querySelectorAll('.sndTxt').forEach(s=>s.textContent='الصوت: '+(v?'يعمل':'متوقف'));const w=document.querySelector('#sndBtn .w1');if(w)w.style.display=v?'':'none'}
+function setFree(v){S.free=v;$('modeBtn').setAttribute('aria-pressed',v);$('modeBtn').title=v?'الانتقال المباشر':'الحركة الحرة';if(!has3D)return;explorer.visible=v&&S.where==='lobby';$('dpad').hidden=!(v&&S.where==='lobby');$('hint').hidden=true;if(S.where==='lobby')viewFor('lobby',false);
+ if(v&&S.where==='lobby')$('hint').textContent='تحرّكي بالأسهم أو الأزرار، واقتربي من أي باب.',$('hint').hidden=false}
+function doAct(a,el){if(!a)return;
+ if(a.startsWith('room')){closeOv();go(+a.slice(4));return}
+ if(a.startsWith('tlv')){S.teacher=true;updateHUD();labOpen(+a.slice(3));return}
+ if(a.startsWith('lv')){labSetup(+a.slice(2));sfx.click();return}
+ if(a.startsWith('eq')){LB.q=+a.slice(2);if(LB.q===EQ.ok){sfx.ok();confetti(80)}else sfx.no();renderLab();return}
+ switch(a){
+ case'begin':ac();go('lobby');break;
+ case'help':openOv('helpOv');break;
+ case'close':closeOv();break;
+ case'closeSay':$('say').hidden=true;if(!has3D&&S.where==='lobby')openMap();break;
+ case'sound':setSound(!S.sound);if(S.sound)sfx.click();if(!$('tOv').hidden)renderTeacher();break;
+ case't-sound':setSound(!S.sound);renderTeacher();break;
+ case'teacher':renderTeacher();openOv('tOv');break;
+ case't-teacher':S.teacher=!S.teacher;updateHUD();renderTeacher();if(typeof S.where==='number')renderRoom(S.where);break;
+ case't-reset':if(!confirmReset){confirmReset=true;renderTeacher();setTimeout(()=>{confirmReset=false;if(!$('tOv').hidden)renderTeacher()},4000)}else{confirmReset=false;resetAll();go('lobby')}break;
+ case'fs':{const d=document.documentElement;try{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const f=d.requestFullscreen||d.webkitRequestFullscreen;const p=f&&f.call(d);if(p&&p.catch)p.catch(()=>{})}}catch(e){}break}
+ case'map':$('say').hidden=true;openMap();break;
+ case'lobby':closeOv();go('lobby');break;
+ case'lab':closeOv();if(S.where!=='lobby'&&!(allStars()||S.teacher)){go('lobby');setTimeout(()=>labOpen(),400)}else labOpen();break;
+ case'cam':if(inspect)endInspect();viewFor(S.where,false);break;
+ case'mode':setFree(!S.free);break;
+ case'timer':S.timer=!S.timer;$('timerBtn').setAttribute('aria-pressed',S.timer);$('timer').hidden=!S.timer;if(S.timer&&!S.t0)S.t0=Date.now();$('timer').textContent=S.t0?fmtT():'٠٠:٠٠';break;
+ case'inspect':startInspect();break;
+ case'endinsp':endInspect();break;
+ case'zin':cam.gr=Math.max(cam.rmin,cam.gr*0.8);break;
+ case'zout':cam.gr=Math.min(cam.rmax,cam.gr*1.25);break;
+ case'spin':insSpin=!insSpin;el.setAttribute('aria-pressed',insSpin);break;
+ case'ready':RS[S.where].phase='question';endInspect();renderRoom(S.where);sfx.click();break;
+ case'opt':answer(S.where,+el.dataset.k,el);break;
+ case'check':labCheck();break;
+ case'fix':LB.checked=false;for(const t in LB.placed)if(LB.placed[t]!==t)delete LB.placed[t];renderLab();break;
+ case'finish':finish();break;
+ case'replay':resetAll();go('lobby');break;
+ case'closefin':closeOv();break;
+ case'enter':nearAct&&runAction(nearAct);break}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)doAct(b.dataset.act,b)});
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeOv()}));
+addEventListener('keydown',e=>{const k=e.key;
+ if(k==='Escape'){if(closeOv())return;if(!$('say').hidden){$('say').hidden=true;return}if(inspect){endInspect();return}if(typeof S.where==='number')go('lobby');return}
+ if(e.target.closest&&e.target.closest('input,textarea'))return;
+ const ovOpen=[...document.querySelectorAll('.ov')].some(o=>!o.hidden);
+ if(!ovOpen&&S.where!=='exterior'){if(/^[1-4]$/.test(k)){go(+k-1);return}if(k==='m'||k==='M'){openMap();return}}
+ const m={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'}[k];
+ if(m&&S.free&&S.where==='lobby'&&!ovOpen){keys[m]=true;e.preventDefault()}
+ if(k==='Enter'&&S.free&&S.where==='lobby'&&nearAct&&!ovOpen&&!(e.target.closest&&e.target.closest('button'))){runAction(nearAct)}});
+addEventListener('keyup',e=>{const m={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'}[e.key];if(m)keys[m]=false});
+$('dpad').querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;try{b.setPointerCapture(e.pointerId)}catch(_){}});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>keys[k]=false))});
+addEventListener('blur',()=>{keys={}});
+
+/* ================= 3D interaction ================= */
+let nearAct=null;
+function runAction(a){if(!a)return;sfx.click();
+ if(a.type==='enter')go('lobby');else if(a.type==='room')go(a.i);else if(a.type==='lab')labOpen();else if(a.type==='doctor')speak(allStars()?'رائع! جمعتِ النجوم الأربع. المختبر التعليمي ينتظركِ خلف الباب الذهبي.':MISSION,allStars()?[{t:'إلى المختبر',a:'lab'}]:[{t:'تابعي',a:'closeSay'},{t:'افتحي الخريطة',a:'map'}]);
+ else if(a.type==='inspect'){if(!inspect)startInspect();else insMoves+=40}}
+function pick(x,y){const r=W.renderer.domElement.getBoundingClientRect();W.ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);W.ray.setFromCamera(W.ndc,W.camera);
+ const vis=clickables.filter(o=>{let p=o;while(p){if(!p.visible)return false;p=p.parent}return true});const hits=W.ray.intersectObjects(vis,true);
+ for(const h of hits){let o=h.object;while(o&&!o.userData.action)o=o.parent;if(o)return o}return null}
+function bind3D(){const el=W.renderer.domElement,pts=new Map();let downAt=null,pinch=0,lastHover=0;
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1)downAt={x:e.clientX,y:e.clientY,t:Date.now(),moved:0};if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);downAt=null}});
+ el.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);
+  if(!p){if(e.pointerType==='mouse'&&Date.now()-lastHover>80){lastHover=Date.now();const o=pick(e.clientX,e.clientY);el.style.cursor=o?'pointer':'grab';const tp=$('tip');if(o&&o.userData.tip){tp.textContent=o.userData.tip;tp.hidden=false;tp.style.left=Math.min(innerWidth-tp.offsetWidth-8,e.clientX+14)+'px';tp.style.top=(e.clientY+18)+'px'}else tp.hidden=true}return}
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch>0){cam.gr=Math.min(cam.rmax,Math.max(cam.rmin,cam.gr*pinch/d))}pinch=d;return}
+  if(downAt)downAt.moved+=Math.abs(dx)+Math.abs(dy);
+  if(inspect){inspect.ins.rotation.y+=dx*0.012;inspect.ins.rotation.x=Math.max(-0.7,Math.min(0.7,inspect.ins.rotation.x+dy*0.008));insMoves+=Math.abs(dx)+Math.abs(dy);if(insMoves>160&&typeof S.where==='number')markObserved(S.where)}
+  else{cam.gth-=dx*0.006;cam.gph=Math.max(0.35,Math.min(1.42,cam.gph-dy*0.005))}});
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(downAt&&pts.size===0){if(downAt.moved<10&&Date.now()-downAt.t<600){const o=pick(e.clientX,e.clientY);if(o)runAction(o.userData.action);else if(inspect){}}downAt=null}};
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);downAt=null;pinch=0});
+ el.addEventListener('pointerleave',()=>{$('tip').hidden=true});
+ el.addEventListener('wheel',e=>{e.preventDefault();cam.gr=Math.min(cam.rmax,Math.max(cam.rmin,cam.gr*(1+Math.sign(e.deltaY)*0.1)))},{passive:false})}
+let panelShift={x:0,y:0};
+function layoutView(){if(!has3D)return;const w=innerWidth,h=innerHeight;W.renderer.setSize(w,h,false);W.camera.aspect=w/h;
+ const pv=!$('panel').hidden&&!(inspect&&w<=700);let ox=0,oy=0;if(pv){if(w>700)ox=($('panel').offsetWidth+16)/2;else oy=Math.min(h*0.28,$('panel').offsetHeight/2)}
+  if(ox||oy)W.camera.setViewOffset(w,h,ox,oy,w,h);else W.camera.clearViewOffset();W.camera.updateProjectionMatrix()}
+addEventListener('resize',()=>layoutView());
+let lt=performance.now(),tick=0;
+function loop(now){requestAnimationFrame(loop);if(document.hidden)return;const dt=Math.min(0.05,(now-lt)/1000);lt=now;tick+=dt;const T=W.T;
+ if(S.where==='exterior'&&!$('start').hidden)cam.gth+=dt*0.07;
+ if(inspect&&insSpin)inspect.ins.rotation.y+=dt*0.9;
+ if(S.where==='lobby'&&S.free){let mx=0,mz=0;if(keys.up)mz-=1;if(keys.down)mz+=1;if(keys.left)mx-=1;if(keys.right)mx+=1;
+  if(mx||mz){const s=Math.sin(cam.th),c=Math.cos(cam.th);const vx=mx*c+mz*s,vz=-mx*s+mz*c;const l=Math.hypot(vx,vz);let nx=ex.x+vx/l*4*dt,nz=ex.z+vz/l*4*dt;
+   nx=Math.max(-9.2,Math.min(9.2,nx));nz=Math.max(-6.1,Math.min(6.2,nz));if(nx>3.2&&nx<8&&nz>0.6&&nz<3.3){nx=ex.x;nz=ex.z}if(nx>-7.8&&nx<-3.2&&nz>1.9&&nz<3.3){nx=ex.x;nz=ex.z}
+   ex.x=nx;ex.z=nz;ex.a=Math.atan2(vx,vz);cam.gt.set(ex.x,1.2,ex.z)}
+  explorer.position.set(ex.x,Math.abs(Math.sin(tick*8))*(keys.up||keys.down||keys.left||keys.right?0.06:0),ex.z);explorer.rotation.y+=(ex.a-explorer.rotation.y)*0.2;
+  const pts=[...[5.6,1.9,-1.9,-5.6].map((x,i)=>({x,z:-5.6,a:{type:'room',i},n:ROOMS[i].name})),{x:-8.6,z:-1.5,a:{type:'lab'},n:'المختبر التعليمي'},{x:5.6,z:3.6,a:{type:'doctor'},n:'الطبيبة'}];
+  let best=null,bd=2.2;for(const p of pts){const d=Math.hypot(p.x-ex.x,p.z-ex.z);if(d<bd){bd=d;best=p}}
+  const na=best?best.a:null;if(na!==nearAct){nearAct=na;$('hint').hidden=false;$('hint').textContent=best?`اضغطي Enter أو «ادخلي»: ${best.n}`:'تحرّكي بالأسهم أو الأزرار، واقتربي من أي باب.'}}
+ const k=1-Math.exp(-dt*5);cam.t.lerp(cam.gt,k);cam.th+=(cam.gth-cam.th)*k;cam.ph+=(cam.gph-cam.ph)*k;cam.r+=(Math.min(cam.rmax,Math.max(cam.rmin,cam.gr))-cam.r)*k;
+ const asp=innerWidth/innerHeight,rf=asp<0.75?1.55:asp<1.1?1.25:1,r=cam.r*rf;
+ W.camera.position.set(cam.t.x+r*Math.sin(cam.ph)*Math.sin(cam.th),cam.t.y+r*Math.cos(cam.ph),cam.t.z+r*Math.sin(cam.ph)*Math.cos(cam.th));W.camera.lookAt(cam.t);
+ const pulse=0.5+0.5*Math.sin(tick*3);halos.forEach(h=>{h.material.opacity=0.35+0.45*pulse;h.scale.setScalar(1+0.06*pulse)});glowMats.forEach(m=>m.emissiveIntensity=0.05+0.17*pulse);
+ if(W.doc.visible!==false){const a=W.doc.userData.arms;W.doc.position.y=Math.sin(tick*2)*0.02;if(W.doc.userData.wave>0){W.doc.userData.wave-=dt;a[1].rotation.z=2.4+Math.sin(tick*10)*0.35}else a[1].rotation.z+=(0.16-a[1].rotation.z)*0.1}
+ if(W.rooms.nurse)W.rooms.nurse.position.y=Math.sin(tick*2+1)*0.02;
+ W.clouds.children.forEach((c,i)=>c.position.x+=Math.sin(tick*0.1+i)*0.004);
+ if(!reduced)for(const f of (W.flags||[])){const p=f.geometry.attributes.position,b=f.userData.base;for(let i=0;i<p.count;i++){const x=b[i*3];p.array[i*3+2]=Math.sin(x*3-tick*4)*0.08*(x+0.75)}p.needsUpdate=true}
+ W.renderer.render(W.scene,W.camera)}
+
+/* ================= boot ================= */
+function boot(){
+ if(has3D){try{init3D();bind3D();layoutView();show3D('exterior')}catch(e){console.error(e);has3D=false;const c=document.querySelector('#stage canvas');if(c)c.remove()}}
+ if(has3D){W.flags=[];W.scene.traverse(o=>{if(o.userData&&o.userData.base)W.flags.push(o)});requestAnimationFrame(loop)}
+ else document.body.classList.add('no3d');
+ if(S.stars.some(Boolean)||S.lab.done){$('beginBtn').textContent='تابعي الرحلة';S.metDoc=true}
+ setSound(true);updateHUD();$('loading').remove();$('beginBtn').focus({preventScroll:true})}
+const fontsReady=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('800 60px Cairo'),document.fonts.load('400 16px Cairo')]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve();
+fontsReady.then(boot,boot);
+}
+</script>
+</body>
+</html>
